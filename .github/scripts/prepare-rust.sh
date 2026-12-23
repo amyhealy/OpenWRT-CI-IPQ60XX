@@ -10,6 +10,16 @@ SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 REPORT_DIR="${GITHUB_WORKSPACE:-$PWD}/build-reports"
 mkdir -p "$REPORT_DIR"
 
+# 上游新版 immortalwrt 已把 Rust 工具链从 feeds/packages/lang/rust 迁到源码树
+# tools/rust + include/rust-values.mk，不再有可打补丁的 feed Makefile。
+# 此时由 Scripts/Settings.sh 打开 CONFIG_RUST_TOOLCHAIN_PREBUILT，走上游自己的
+# 预编译工具链下载与校验流程，这里直接跳过旧的 feed 替换逻辑。
+if [ ! -f "$RUST_MAKEFILE" ]; then
+	echo "prepare-rust: $RUST_MAKEFILE not found; upstream rust toolchain lives in tools/rust"
+	echo "prepare-rust: skipping legacy feed override (CONFIG_RUST_TOOLCHAIN_PREBUILT is used instead)"
+	exit 0
+fi
+
 # Ask the feed for its target triple so CI and OpenWrt use the same mapping.
 RUST_TARGET=$(make --no-print-directory -s -f - TOPDIR="$PWD" ci-rust-target <<'MAKE'
 include $(TOPDIR)/rules.mk

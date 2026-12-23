@@ -267,7 +267,7 @@ jobs:
             fi
           fi
 
-          if [[ "${WRT_CONFIG,,}" != *"test"* ]] && [ -n "$WRT_BASE" ] && grep -qx 'CONFIG_PACKAGE_luci-app-nlbwmon=y' "Config/$WRT_BASE.txt"; then
+          if [[ "${WRT_CONFIG,,}" != *"test"* ]] && [ -n "$WRT_BASE" ] && grep -qx 'CONFIG_PACKAGE_luci-app-nlbwmon=y' "$GITHUB_WORKSPACE/Config/$WRT_BASE.txt"; then
             # nlbwmon 本体和它的 LuCI 前端必须都落进 final .config，任何一个被
             # defconfig 丢掉都说明 feeds 没更新或依赖没满足。这里早失败，别等编
             # 两小时才发现少了统计页。

@@ -24,12 +24,21 @@ sed -i "s/192\.168\.[0-9]*\.[0-9]*/$WRT_IP/g" $CFG_FILE
 #修改默认主机名
 sed -i "s/hostname='.*'/hostname='$WRT_NAME'/g" $CFG_FILE
 
-#配置文件修改
+# 配置文件修改
 echo "CONFIG_PACKAGE_luci=y" >> ./.config
 echo "CONFIG_LUCI_LANG_zh_Hans=y" >> ./.config
 echo "CONFIG_PACKAGE_luci-theme-$WRT_THEME=y" >> ./.config
 echo "CONFIG_PACKAGE_luci-app-$WRT_THEME=y" >> ./.config
 echo "CONFIG_PACKAGE_luci-app-$WRT_THEME-config=y" >> ./.config
+
+# 上游已把 Rust 工具链从 feeds/packages/lang/rust 挪到源码树 tools/rust + include/rust-values.mk，
+# 旧的 prepare-rust.sh 无法再给 feed 打补丁。这里改用上游自带的 CONFIG_RUST_TOOLCHAIN_PREBUILT
+# 下载固定版本的官方预编译工具链（hash 由 include/rust-values.mk 钉死），避免版本漂移。
+if [ -f ./include/rust-values.mk ] && [ ! -f ./feeds/packages/lang/rust/Makefile ]; then
+	echo "CONFIG_RUST_TOOLCHAINOPTS=y" >> ./.config
+	echo "CONFIG_RUST_TOOLCHAIN_PREBUILT=y" >> ./.config
+	echo "rust: upstream toolchain layout detected (tools/rust); using CONFIG_RUST_TOOLCHAIN_PREBUILT"
+fi
 
 #引入私有扩展配置
 if [ -f "$GITHUB_WORKSPACE/Config/PRIVATE.txt" ]; then
