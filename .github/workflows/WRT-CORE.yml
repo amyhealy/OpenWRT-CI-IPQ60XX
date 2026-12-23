@@ -134,9 +134,15 @@ jobs:
               ;;
           esac
 
+          WRT_HONK=0
+          if [ -n "$WRT_BASE" ] && grep -qx 'CONFIG_PACKAGE_honk=y' "Config/$WRT_BASE.txt" 2>/dev/null; then
+            WRT_HONK=1
+          fi
+
           {
             echo "WRT_INFO=${WRT_SOURCE%%/*}"
             echo "WRT_BASE=$WRT_BASE"
+            echo "WRT_HONK=$WRT_HONK"
             echo "WRT_MARK=${GITHUB_REPOSITORY%%/*}"
             echo "WRT_DATE=$(TZ=UTC-8 date +"%y.%m.%d-%H.%M.%S")"
             echo "WRT_CACHE_PREFIX=$WRT_CACHE_PREFIX"
@@ -227,6 +233,15 @@ jobs:
           $GITHUB_WORKSPACE/.github/scripts/prepare-build-host.sh
 
           make defconfig -j$(nproc) && make clean -j$(nproc)
+
+          if [[ "${WRT_CONFIG,,}" != *"test"* ]] && [ "${WRT_HONK:-0}" != "1" ]; then
+            for P in honk luci-app-honk honk-btf; do
+              if grep -qx "CONFIG_PACKAGE_$P=y" ./.config; then
+                echo "::error::CONFIG_PACKAGE_$P must not be built for non-honk profile $WRT_CONFIG"
+                exit 1
+              fi
+            done
+          fi
 
       - name: Prepare Rust Toolchain
         if: ${{ !inputs.WRT_TEST }}
