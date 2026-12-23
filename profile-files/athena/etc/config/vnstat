@@ -1,0 +1,20 @@
+
+config vnstat
+	list interface 'wan'
+	list interface 'phy0-ap0'
+	list interface 'phy1-ap0'
+	list interface 'phy2-ap0'
+	list interface 'lan1'
+	list interface 'lan2'
+	list interface 'lan3'
+	list interface 'lan4'
+	list interface 'phy0-ap0'
+	list interface 'phy1-ap0'
+	list interface 'phy2-ap0'
+	list interface 'phy0-ap0'
+	list interface 'phy1-ap0'
+	list interface 'phy2-ap0'
+	list interface 'phy0-ap0'
+	list interface 'phy1-ap0'
+	list interface 'phy2-ap0'
+

@@ -1,2 +1,11 @@
 *.txt text eol=lf
 *.sh text eol=lf
+# nlbwmon 的协议表是纯数据，解析器按 "%hhu %hu %32[^\n]\n" 逐行读；
+# CRLF 会让名字末尾带 \r，所以强制这个文件用 LF 入库。
+files/usr/share/nlbwmon/protocols text eol=lf
+
+files/etc/hotplug.d/net/50-vnstat-wifi text eol=lf
+files/etc/init.d/vnstat text eol=lf
+files/etc/uci-defaults/99-vnstat-counters text eol=lf
+profile-files/** text eol=lf
+patches/*.patch text eol=lf
