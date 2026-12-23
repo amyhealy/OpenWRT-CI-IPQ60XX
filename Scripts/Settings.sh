@@ -18,6 +18,19 @@ for file in "$ROUTER_TOOL" "$WIFI_UC"; do
 	[ -f "$file" ] && sed -i "s/ssid '.*'/ssid '$WRT_SSID'/g; s/key '.*'/key '$WRT_WORD'/g" "$file"
 done
 
+# luci-app-router-tool 自带的 002/003/004 补丁基于旧版 luci 前端（L.itemlist 等），
+# 上游 luci 改成 ui.itemlist 且模板新增 statusUI = ui; 后这些补丁在 Build/Prepare 阶段会失败。
+# 这里用仓库内已适配当前 feeds 的补丁覆盖上游包里的同名补丁，避免编译中断。
+ROUTER_TOOL_PATCH_DIR="./package/emortal/luci-app-router-tool/patches"
+if [ -d "$ROUTER_TOOL_PATCH_DIR" ]; then
+	for _rt_patch in 002-align-interface-traffic-counters 003-align-overview-port-traffic-counters 004-integrate-wireless-settings; do
+		if [ -f "$GITHUB_WORKSPACE/patches/router-tool/$_rt_patch.patch" ]; then
+			cp -f "$GITHUB_WORKSPACE/patches/router-tool/$_rt_patch.patch" "$ROUTER_TOOL_PATCH_DIR/$_rt_patch.patch"
+		fi
+	done
+	echo "router-tool: refreshed luci compatibility patches"
+fi
+
 CFG_FILE="./package/base-files/files/bin/config_generate"
 #修改默认IP地址
 sed -i "s/192\.168\.[0-9]*\.[0-9]*/$WRT_IP/g" $CFG_FILE
