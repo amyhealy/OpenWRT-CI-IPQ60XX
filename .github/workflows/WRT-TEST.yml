@@ -10,23 +10,13 @@ on:
   workflow_dispatch:
     inputs:
       CONFIG:
-        default: 'MEDIATEK-WIFI-YES'
+        default: 'Config-ZNM2&360V6'
         required: true
         type: choice
         options:
-          - AIROHA-AN7581
-          - AIROHA-AN7583
-          - IPQ53XX
-          - IPQ60XX-WIFI-NO
-          - IPQ60XX-WIFI-YES
-          - IPQ807X-WIFI-NO
-          - IPQ807X-WIFI-YES
-          - IPQ95XX
-          - MEDIATEK-WIFI-NO
-          - MEDIATEK-WIFI-YES
-          - ROCKCHIP
-          - X86
-          - TEST
+          - Config-ZNM2&360V6
+          - Config-AthenaDocker
+          - Config-AthenaNoDocker
       SOURCE:
         default: 'VIKINGYFY/immortalwrt'
         required: true
