@@ -39,7 +39,10 @@ CONFIG_PACKAGE_vnstat2=y
 #patches/nf-flowtable-acct.patch（没有它，硬件卸载的流量在报表里是 0）。
 CONFIG_PACKAGE_luci-app-nlbwmon=y
 CONFIG_PACKAGE_nlbwmon=y
-#Honk 透明代理：ZNM2&360V6 不编译 honk 及相关组件
+#DDNSTO 内网穿透
+CONFIG_PACKAGE_luci-app-ddnsto=y
+#Honk 透明代理：ZNM2&360V6 不编译 honk / luci-app-honk / honk-btf，
+#也不需要为 pahole 打开内核 DWARF（BTF 只有 AthenaDocker / AthenaNoDocker 需要）。
 CONFIG_PACKAGE_honk=n
 CONFIG_PACKAGE_luci-app-honk=n
 CONFIG_PACKAGE_honk-btf=n

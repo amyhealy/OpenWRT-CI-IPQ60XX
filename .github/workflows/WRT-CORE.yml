@@ -234,13 +234,37 @@ jobs:
 
           make defconfig -j$(nproc) && make clean -j$(nproc)
 
-          if [[ "${WRT_CONFIG,,}" != *"test"* ]] && [ "${WRT_HONK:-0}" != "1" ]; then
-            for P in honk luci-app-honk honk-btf; do
-              if grep -qx "CONFIG_PACKAGE_$P=y" ./.config; then
-                echo "::error::CONFIG_PACKAGE_$P must not be built for non-honk profile $WRT_CONFIG"
+          # honk 要 BTF，但 BTF 不能开进内核：jdcloud_re-cs-02 的内核槽位写死 6 MiB
+          # （ipq60xx.mk 的 KERNEL_SIZE := 6144k），.BTF 会进 rodata 把 uImage.itb 顶到
+          # 7.4 MiB，Build/check-size 直接删掉 itb 导致镜像生成失败。
+          # 启用 honk 的配置（WRT_HONK=1）校验：pahole 的输入（DWARF）在、honk /
+          # luci-app-honk / honk-btf 包在、BTF 没被开进内核；不启用 honk 的配置
+          # 则确认这些包没有被带进最终 .config。
+          if [[ "${WRT_CONFIG,,}" != *"test"* ]]; then
+            grep -E '^CONFIG_(KERNEL_DEBUG_INFO|PACKAGE_honk-btf|PACKAGE_honk=)' ./.config || true
+            if [ "${WRT_HONK:-0}" = "1" ]; then
+              for P in honk luci-app-honk honk-btf; do
+                if ! grep -qx "CONFIG_PACKAGE_$P=y" ./.config; then
+                  echo "::error::CONFIG_PACKAGE_$P was dropped by defconfig"
+                  exit 1
+                fi
+              done
+              if grep -qx 'CONFIG_KERNEL_DEBUG_INFO_REDUCED=y' ./.config; then
+                echo "::error::CONFIG_KERNEL_DEBUG_INFO_REDUCED=y leaves no DWARF for pahole"
                 exit 1
               fi
-            done
+              if grep -qx 'CONFIG_KERNEL_DEBUG_INFO_BTF=y' ./.config; then
+                echo "::error::CONFIG_KERNEL_DEBUG_INFO_BTF must stay off (.BTF blows the 6 MiB kernel slot)"
+                exit 1
+              fi
+            else
+              for P in honk luci-app-honk honk-btf; do
+                if grep -qx "CONFIG_PACKAGE_$P=y" ./.config; then
+                  echo "::error::CONFIG_PACKAGE_$P must not be built for non-honk profile $WRT_CONFIG"
+                  exit 1
+                fi
+              done
+            fi
           fi
 
           if [[ "${WRT_CONFIG,,}" != *"test"* ]] && [ -n "$WRT_BASE" ] && grep -qx 'CONFIG_PACKAGE_luci-app-nlbwmon=y' "Config/$WRT_BASE.txt"; then
@@ -369,6 +393,14 @@ jobs:
 
             内核版本：${{env.WRT_KVER}}
             插件列表：${{env.WRT_LIST}}
+
+      - name: Clean Releases Older Than 3 Days
+        if: ${{ !inputs.WRT_TEST && always() }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{secrets.GITHUB_TOKEN}}
+        run: |
+          bash "$GITHUB_WORKSPACE/Scripts/clean-old-releases.sh" 3
 
   cache-rollover:
     name: Roll cache generations

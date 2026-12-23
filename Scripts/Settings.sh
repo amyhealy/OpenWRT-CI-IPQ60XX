@@ -52,6 +52,19 @@ if [[ "${WRT_TARGET^^}" == *"QUALCOMMAX"* ]]; then
 	fi
 fi
 
+# honk-btf 需要 pahole 从内核 DWARF 里抽 BTF。CONFIG_DWARVES 是隐藏符号
+# （只有 CONFIG_KERNEL_DEBUG_INFO_BTF 会 select 它），而本设备内核槽位只有 6 MiB，
+# 不能为了拿 pahole 就把 BTF 开进内核 Image。所以直接让 tools 阶段无条件编 dwarves
+# （1.31，带 PKG_HASH 校验）；没编出来就让这一步尽早失败，别等到两小时后包编译才炸。
+if grep -qx 'CONFIG_PACKAGE_honk-btf=y' ./.config; then
+	sed -i 's#^\([[:space:]]*\)tools-$(if $(CONFIG_BUILD_ALL_HOST_TOOLS)$(CONFIG_DWARVES),y) += dwarves$#\1tools-y += dwarves#' tools/Makefile
+	if grep -q 'tools-y += dwarves' tools/Makefile; then
+		echo "dwarves (pahole) forced into host tools"
+	else
+		echo "!! tools/Makefile no longer matches; cannot force dwarves, honk-btf will fail"
+	fi
+fi
+
 # vnstat-wifi 覆盖层：带入自定义文件（无线接口自动纳入 vnStat）
 # WiFi 采集相关的保留：hotplug 脚本 + NSS 字节回填补丁；另外用
 # files/etc/init.d/vnstat 修掉持久化数据库在重启后的假流量问题。
@@ -98,6 +111,15 @@ case "${WRT_CONFIG^^}" in
 		echo "athena: nlbwmon/vnstat config staged (/etc/config/{nlbwmon,vnstat}, /etc/vnstat.conf)"
 		;;
 esac
+# honk-bpffs 只在真的编译 honk 的配置里进固件：否则会留下一个空服务，开机自动
+# enable 并挂 /sys/fs/bpf。不编 honk 的配置（如 NoWifi-ZNM2&360V6）直接把文件删掉。
+if grep -qx 'CONFIG_PACKAGE_honk=y' ./.config; then
+	chmod 755 ./files/etc/uci-defaults/96-honk-bpffs ./files/etc/init.d/honk-bpffs 2>/dev/null || true
+	echo "honk: enabled; honk-bpffs staged"
+else
+	rm -f ./files/etc/uci-defaults/96-honk-bpffs ./files/etc/init.d/honk-bpffs
+	echo "honk: disabled; honk-bpffs files removed from rootfs"
+fi
 [ -f ./files/etc/uci-defaults/99-vnstat-counters ] && \
 	echo "vnstat: counter-sync uci-defaults staged (64bit counters + --sync on boot)"
 

@@ -9,3 +9,8 @@ files/etc/init.d/vnstat text eol=lf
 files/etc/uci-defaults/99-vnstat-counters text eol=lf
 profile-files/** text eol=lf
 patches/*.patch text eol=lf
+
+files/etc/init.d/honk-bpffs text eol=lf
+files/etc/uci-defaults/96-honk-bpffs text eol=lf
+packages/honk-btf/Makefile text eol=lf
+Scripts/clean-old-releases.sh text eol=lf

@@ -138,3 +138,59 @@ UPDATE_VERSION() {
 if [ -f "$GITHUB_WORKSPACE/Scripts/PRIVATE.sh" ]; then
 	source "$GITHUB_WORKSPACE/Scripts/PRIVATE.sh"
 fi
+
+# Honk（kenzok8/openwrt-honk）：仓库里 honk 与 luci-app-honk 是两个并列的包，
+# 没有大杂烩目录，整仓克隆后分别拷进 ./package。
+# 两个包的 Build/Compile 都是空的：honk 核心和 Doona 面板都是预编译归档，
+# Makefile 里已经把下载地址钉死在不可变的 release tag（HONK_SOURCE_TAG）上，
+# 连同 sha256 一起写死，所以既不需要 Zig / Rust / Node 工具链，也不需要
+# generated-stage.mk 之类的覆盖文件，直接 feed 式下载即可。
+# 依赖：内核开完整 DWARF（CONFIG_KERNEL_DEBUG_INFO=y 且 REDUCED=n，见 Config-Athena*.txt），
+#       honk-btf 用 pahole 从 vmlinux 抽 BTF；v2ray-geoip / v2ray-geosite 由 v2ray-geodata 提供。
+# 只有基础配置里开了 CONFIG_PACKAGE_honk=y 的 profile（AthenaDocker / AthenaNoDocker）
+# 才克隆；NoWifi-ZNM2&360V6 不编译 honk，源码和 honk-btf 都不必进构建树。
+HONK_ENABLED=0
+if [ "${WRT_HONK:-0}" = "1" ]; then
+	HONK_ENABLED=1
+elif [ -n "${WRT_BASE:-}" ] && grep -qx 'CONFIG_PACKAGE_honk=y' "$GITHUB_WORKSPACE/Config/$WRT_BASE.txt" 2>/dev/null; then
+	HONK_ENABLED=1
+fi
+
+if [ "$HONK_ENABLED" = "1" ]; then
+	HONK_REPO="./openwrt-honk"
+	if [ ! -d "./package/honk" ] || [ ! -d "./package/luci-app-honk" ]; then
+		rm -rf "$HONK_REPO"
+		git clone --depth=1 --single-branch --branch main \
+			https://github.com/kenzok8/openwrt-honk.git "$HONK_REPO"
+		for HONK_PKG in honk luci-app-honk; do
+			rm -rf "./package/$HONK_PKG"
+			cp -a "$HONK_REPO/$HONK_PKG" "./package/$HONK_PKG"
+		done
+		rm -rf "$HONK_REPO"
+		echo "Honk packages installed from kenzok8/openwrt-honk"
+	else
+		echo "./package/honk already exists; skip cloning Honk"
+	fi
+
+	# honk-btf：本仓库自带的包，内核编完后用 pahole 从 $(LINUX_DIR)/vmlinux 抽 detached BTF。
+	# 不能直接把 BTF 开进内核：jdcloud_re-cs-02 的内核槽位只有 6 MiB，.BTF 会进 rodata 撑破 Image。
+	if [ -d "$GITHUB_WORKSPACE/packages/honk-btf" ]; then
+		rm -rf "./package/honk-btf"
+		mkdir -p ./package
+		cp -a "$GITHUB_WORKSPACE/packages/honk-btf" "./package/honk-btf"
+		echo "honk-btf package staged from repository"
+	else
+		echo "!! packages/honk-btf missing; honk will report BTF missing"
+	fi
+else
+	echo "honk: disabled for ${WRT_CONFIG:-current profile}; skip honk / luci-app-honk / honk-btf"
+fi
+
+# DDNSTO 仓库包含 ddnsto 后端和 luci-app-ddnsto
+DDNSTO_DIR="./package/ddnsto"
+if [ ! -d "$DDNSTO_DIR" ]; then
+	git clone --depth=1 --single-branch --branch main \
+		https://github.com/linkease/ddnsto-openwrt-package.git "$DDNSTO_DIR"
+else
+	echo "$DDNSTO_DIR already exists; skip cloning DDNSTO"
+fi
