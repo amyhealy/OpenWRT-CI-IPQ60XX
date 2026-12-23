@@ -10,13 +10,13 @@ on:
   workflow_dispatch:
     inputs:
       CONFIG:
-        default: 'Config-ZNM2&360V6'
+        default: 'IPQ60XX-NoWifi-ZNM2&360V6'
         required: true
         type: choice
         options:
-          - Config-ZNM2&360V6
-          - Config-AthenaDocker
-          - Config-AthenaNoDocker
+          - IPQ60XX-NoWifi-ZNM2&360V6
+          - IPQ60XX-AthenaDocker
+          - IPQ60XX-AthenaNoDocker
       SOURCE:
         default: 'VIKINGYFY/immortalwrt'
         required: true

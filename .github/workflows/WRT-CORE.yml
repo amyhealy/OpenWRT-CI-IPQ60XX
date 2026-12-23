@@ -106,10 +106,37 @@ jobs:
           WRT_CACHE_BRANCH=${WRT_BRANCH//\//-}
           WRT_CACHE_TARGET="$WRT_TARGET-$WRT_SUBTARGET"
           WRT_CACHE_PREFIX="wrt-$WRT_CACHE_SOURCE-$WRT_CACHE_BRANCH-$WRT_CACHE_TARGET"
-          WRT_WIFI=$(grep -oE 'WIFI-(YES|NO)$' <<< "${WRT_CONFIG^^}" || true); WRT_WIFI=${WRT_WIFI:-none}
+          WRT_WIFI=$(grep -oE 'WIFI-(YES|NO)' <<< "${WRT_CONFIG^^}" || true)
+          if [ -z "$WRT_WIFI" ]; then
+            case "${WRT_CONFIG^^}" in
+              *"NOWIFI"*) WRT_WIFI="WIFI-NO" ;;
+              *"ATHENA"*) WRT_WIFI="WIFI-YES" ;;
+              *) WRT_WIFI="none" ;;
+            esac
+          fi
+
+          WRT_BASE=""
+          case "${WRT_CONFIG^^}" in
+            *"TEST"*) ;;
+            *)
+              case "$WRT_CONFIG" in
+                IPQ60XX-AthenaDocker) WRT_BASE="Config-AthenaDocker" ;;
+                "IPQ60XX-NoWifi-ZNM2&360V6") WRT_BASE="Config-ZNM2&360V6" ;;
+                IPQ60XX-AthenaNoDocker) WRT_BASE="Config-AthenaNoDocker" ;;
+                *) echo "::error::no base config mapping for $WRT_CONFIG"; exit 1 ;;
+              esac
+              for WRT_FILE in "$WRT_CONFIG" "$WRT_BASE"; do
+                if [ ! -f "Config/$WRT_FILE.txt" ]; then
+                  echo "::error::missing Config/$WRT_FILE.txt"
+                  exit 1
+                fi
+              done
+              ;;
+          esac
 
           {
             echo "WRT_INFO=${WRT_SOURCE%%/*}"
+            echo "WRT_BASE=$WRT_BASE"
             echo "WRT_MARK=${GITHUB_REPOSITORY%%/*}"
             echo "WRT_DATE=$(TZ=UTC-8 date +"%y.%m.%d-%H.%M.%S")"
             echo "WRT_CACHE_PREFIX=$WRT_CACHE_PREFIX"
@@ -187,9 +214,13 @@ jobs:
           cd ./wrt/
 
           if [[ "${WRT_CONFIG,,}" == *"test"* ]]; then
-            cat $GITHUB_WORKSPACE/Config/$WRT_CONFIG.txt >> .config
+            cat "$GITHUB_WORKSPACE/Config/$WRT_CONFIG.txt" >> .config
           else
-            cat $GITHUB_WORKSPACE/Config/$WRT_CONFIG.txt $GITHUB_WORKSPACE/Config/GENERAL.txt >> .config
+            if [ -z "$WRT_BASE" ]; then
+              echo "::error::no base config mapping for $WRT_CONFIG"; exit 1
+            fi
+            echo "Profile config: Config/$WRT_CONFIG.txt + Config/GENERAL.txt + Config/$WRT_BASE.txt"
+            cat "$GITHUB_WORKSPACE/Config/$WRT_CONFIG.txt" "$GITHUB_WORKSPACE/Config/GENERAL.txt" "$GITHUB_WORKSPACE/Config/$WRT_BASE.txt" >> .config
           fi
 
           $GITHUB_WORKSPACE/Scripts/Settings.sh
