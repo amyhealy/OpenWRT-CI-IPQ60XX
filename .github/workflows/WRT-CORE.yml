@@ -146,8 +146,8 @@ jobs:
           WRT_WIFI=$(grep -oE 'WIFI-(YES|NO)' <<< "${WRT_CONFIG^^}" || true)
           if [ -z "$WRT_WIFI" ]; then
             if [ -n "$WRT_BASE" ]; then
-              # 以映射到的配置文件为准：显式禁用 ath11k WiFi 驱动的就是无 WiFi 配置
-              if grep -qx 'CONFIG_PACKAGE_kmod-ath11k=n' "Config/$WRT_BASE.txt" 2>/dev/null; then
+              # 以设备配置 + 映射配置为准：任一处显式禁用 ath11k WiFi 驱动的就是无 WiFi 配置
+              if grep -qx 'CONFIG_PACKAGE_kmod-ath11k=n' "Config/$WRT_CONFIG.txt" "Config/$WRT_BASE.txt" 2>/dev/null; then
                 WRT_WIFI="WIFI-NO"
               else
                 WRT_WIFI="WIFI-YES"
@@ -305,6 +305,20 @@ jobs:
                 exit 1
               fi
             done
+          fi
+
+          # NSS Wi-Fi 卸载校验：无线配置（WIFI-YES）必须真正带上 ATH11K_NSS_WIFI
+          # 与 nss-wifi-drv / nss-firmware，任何一个被 defconfig 丢掉都说明 NSS
+          # Wi-Fi 数据面没启用，这里直接失败，避免刷完才发现跑的是 host path。
+          if [[ "${WRT_CONFIG,,}" != *"test"* ]] && [ "${WRT_WIFI}" = "WIFI-YES" ] \
+             && [ -n "$WRT_BASE" ] && grep -qx 'CONFIG_PACKAGE_kmod-nss-wifi-drv=y' "$GITHUB_WORKSPACE/Config/$WRT_BASE.txt"; then
+            for P in ATH11K_NSS_WIFI PACKAGE_kmod-nss-wifi-drv PACKAGE_nss-firmware PACKAGE_nss-firmware-ipq60xx; do
+              if ! grep -qx "CONFIG_${P}=y" ./.config; then
+                echo "::error::CONFIG_${P} was dropped by defconfig (NSS Wi-Fi offload not enabled)"
+                exit 1
+              fi
+            done
+            echo "NSS Wi-Fi offload: enabled"
           fi
 
       - name: Prepare Rust Toolchain
