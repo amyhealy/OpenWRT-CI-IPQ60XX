@@ -40,3 +40,8 @@ FIX "theme-aurora" "$AURORA_PATH" find "$AURORA_PATH" -type f -name '*.template'
 #修改natmapt菜单位置
 NATMAPT_FILE="$PACKAGE_PATH/luci-app-natmapt/root/usr/share/luci/menu.d/luci-app-natmap.json"
 FIX "natmapt" "$NATMAPT_FILE" sed -i "s/network/services/g" "$NATMAPT_FILE"
+
+#修改athena-led菜单位置：控制 -> 服务
+ATHENA_LED_MENU="$PACKAGE_PATH/emortal/luci-app-athena-led/root/usr/share/luci/menu.d/luci-app-athena-led.json"
+ATHENA_LED_MENU_SRC="$(cd "$(dirname "$0")/.." && pwd)/patches/athena-led/luci-app-athena-led.json"
+FIX "athena-led-menu" "$ATHENA_LED_MENU" cp -f "$ATHENA_LED_MENU_SRC" "$ATHENA_LED_MENU"
