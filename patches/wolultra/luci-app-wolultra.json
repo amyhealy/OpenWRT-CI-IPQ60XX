@@ -1,7 +1,7 @@
 {
 	"admin/services/wolultra": {
 		"title": "WOL Ultra",
-		"order": 95,
+		"order": 80,
 		"action": {
 			"type": "view",
 			"path": "wolultra"
