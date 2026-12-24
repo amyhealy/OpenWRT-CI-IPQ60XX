@@ -95,8 +95,29 @@ WOLULTRA_MENU="$PACKAGE_PATH/packages/luci-app-wolultra/root/usr/share/luci/menu
 WOLULTRA_MENU_SRC="$(cd "$(dirname "$0")/.." && pwd)/patches/wolultra/luci-app-wolultra.json"
 FIX "wolultra-menu" "$WOLULTRA_MENU" cp -f "$WOLULTRA_MENU_SRC" "$WOLULTRA_MENU"
 
-#“服务”菜单自定义顺序：Honk > HomeProxy > OpenClash > 宽带监控 > DDNS-GO > OpenList
-#  > qBittorrent > 超级网络唤醒 > UPnP > DDNSTO > 雅典娜LED > Vlmcsd KMS
+#修改wifihistory菜单位置：状态 -> 服务
+WIFIHISTORY_MENU="$FEEDS_PATH/luci/applications/luci-app-wifihistory/root/usr/share/luci/menu.d/luci-app-wifihistory.json"
+WIFIHISTORY_MENU_SRC="$(cd "$(dirname "$0")/.." && pwd)/patches/wifihistory/luci-app-wifihistory.json"
+FIX "wifihistory-menu" "$WIFIHISTORY_MENU" cp -f "$WIFIHISTORY_MENU_SRC" "$WIFIHISTORY_MENU"
+if [ ! -f "$WIFIHISTORY_MENU" ] || ! grep -q '"admin/services/wifihistory"' "$WIFIHISTORY_MENU"; then
+	echo "!! wifihistory: menu move NOT applied ($WIFIHISTORY_MENU)"
+	exit 1
+fi
+echo "wifihistory: menu moved to services"
+
+#修改vnstat2菜单位置：状态 -> 服务
+VNSTAT2_MENU="$FEEDS_PATH/luci/applications/luci-app-vnstat2/root/usr/share/luci/menu.d/luci-app-vnstat2.json"
+VNSTAT2_MENU_SRC="$(cd "$(dirname "$0")/.." && pwd)/patches/vnstat2/luci-app-vnstat2.json"
+FIX "vnstat2-menu" "$VNSTAT2_MENU" cp -f "$VNSTAT2_MENU_SRC" "$VNSTAT2_MENU"
+if [ ! -f "$VNSTAT2_MENU" ] || ! grep -q '"admin/services/vnstat2"' "$VNSTAT2_MENU"; then
+	echo "!! vnstat2: menu move NOT applied ($VNSTAT2_MENU)"
+	exit 1
+fi
+echo "vnstat2: menu moved to services"
+
+#“服务”菜单自定义顺序：Honk > HomeProxy > OpenClash > 宽带监控 > 流量监控器
+#  > DDNS-GO > OpenList > qBittorrent > 超级网络唤醒 > UPnP > DDNSTO
+#  > 雅典娜LED > Vlmcsd KMS > WIFI客户端历史记录
 #任一项设置失败或回读不一致直接中止编译，避免顺序未生效却继续出固件
 HONK_MENU="$PACKAGE_PATH/luci-app-honk/root/usr/share/luci/menu.d/luci-app-honk.json"
 if [ -f "$HONK_MENU" ]; then
@@ -115,23 +136,26 @@ fi
 echo "openclash: menu order verified (30)"
 MENU_ORDER "nlbwmon" "$FEEDS_PATH/luci/applications/luci-app-nlbwmon/root/usr/share/luci/menu.d/luci-app-nlbwmon.json" \
 	"admin/services/nlbw" 40 || exit 1
+MENU_ORDER "vnstat2" "$VNSTAT2_MENU" "admin/services/vnstat2" 50 || exit 1
 MENU_ORDER "ddns-go" "$PACKAGE_PATH/luci-app-ddns-go/luci-app-ddns-go/root/usr/share/luci/menu.d/luci-app-ddns-go.json" \
-	"admin/services/ddns-go" 50 || exit 1
+	"admin/services/ddns-go" 60 || exit 1
 MENU_ORDER "openlist2" "$PACKAGE_PATH/luci-app-openlist2/luci-app-openlist2/root/usr/share/luci/menu.d/luci-app-openlist2.json" \
-	"admin/services/openlist2" 60 || exit 1
+	"admin/services/openlist2" 70 || exit 1
 MENU_ORDER "qbittorrent" "$PACKAGE_PATH/luci-app-qbittorrent/luci-app-qbittorrent/root/usr/share/luci/menu.d/luci-app-qbittorrent.json" \
-	"admin/services/qbittorrent" 70 || exit 1
+	"admin/services/qbittorrent" 80 || exit 1
+#WOL Ultra 的 order 在 patches/wolultra/luci-app-wolultra.json 中固定为 90
+MENU_ORDER "wolultra" "$WOLULTRA_MENU" "admin/services/wolultra" 90 || exit 1
 MENU_ORDER "upnp" "$PACKAGE_PATH/packages/luci-app-upnp/root/usr/share/luci/menu.d/luci-app-upnp.json" \
-	"admin/services/upnp" 90 || exit 1
+	"admin/services/upnp" 100 || exit 1
 DDNSTO_CTRL="$PACKAGE_PATH/ddnsto/luci-app-ddnsto/luasrc/controller/ddnsto.lua"
-FIX "ddnsto-menu" "$DDNSTO_CTRL" sed -i 's/_("DDNSTO 远程控制"), [0-9][0-9]*)/_("DDNSTO 远程控制"), 100)/' "$DDNSTO_CTRL"
-if [ ! -f "$DDNSTO_CTRL" ] || ! grep -q '_("DDNSTO 远程控制"), 100)' "$DDNSTO_CTRL"; then
+FIX "ddnsto-menu" "$DDNSTO_CTRL" sed -i 's/_("DDNSTO 远程控制"), [0-9][0-9]*)/_("DDNSTO 远程控制"), 110)/' "$DDNSTO_CTRL"
+if [ ! -f "$DDNSTO_CTRL" ] || ! grep -q '_("DDNSTO 远程控制"), 110)' "$DDNSTO_CTRL"; then
 	echo "!! ddnsto: menu order NOT applied ($DDNSTO_CTRL)"
 	exit 1
 fi
-echo "ddnsto: menu order verified (100)"
-MENU_ORDER "athena-led" "$ATHENA_LED_MENU" "admin/services/athena_led" 110 || exit 1
-MENU_ORDER "wolultra" "$WOLULTRA_MENU" "admin/services/wolultra" 80 || exit 1
+echo "ddnsto: menu order verified (110)"
+MENU_ORDER "athena-led" "$ATHENA_LED_MENU" "admin/services/athena_led" 120 || exit 1
 MENU_ORDER "vlmcsd" "$FEEDS_PATH/luci/applications/luci-app-vlmcsd/root/usr/share/luci/menu.d/luci-app-vlmcsd.json" \
-	"admin/services/vlmcsd" 120 || exit 1
+	"admin/services/vlmcsd" 130 || exit 1
+MENU_ORDER "wifihistory" "$WIFIHISTORY_MENU" "admin/services/wifihistory" 140 || exit 1
 echo "services menu order all applied and verified"
