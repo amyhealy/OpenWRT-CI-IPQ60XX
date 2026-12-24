@@ -100,24 +100,17 @@ jobs:
       - name: Initialization Values
         id: initialize-values
         run: |
-          WRT_TARGET=$(grep -m 1 -oP '^CONFIG_TARGET_\K[^=_]+(?=\=y)' "./Config/$WRT_CONFIG.txt")
-          WRT_SUBTARGET=$(grep -m 1 -oP "^CONFIG_TARGET_${WRT_TARGET}_\K[^=_]+(?=\=y)" "./Config/$WRT_CONFIG.txt")
-          WRT_CACHE_SOURCE=${WRT_SOURCE//\//-}
-          WRT_CACHE_BRANCH=${WRT_BRANCH//\//-}
-          WRT_CACHE_TARGET="$WRT_TARGET-$WRT_SUBTARGET"
-          WRT_CACHE_PREFIX="wrt-$WRT_CACHE_SOURCE-$WRT_CACHE_BRANCH-$WRT_CACHE_TARGET"
-          WRT_WIFI=$(grep -oE 'WIFI-(YES|NO)' <<< "${WRT_CONFIG^^}" || true)
-          if [ -z "$WRT_WIFI" ]; then
-            case "${WRT_CONFIG^^}" in
-              *"NOWIFI"*) WRT_WIFI="WIFI-NO" ;;
-              *"ATHENA"*) WRT_WIFI="WIFI-YES" ;;
-              *) WRT_WIFI="none" ;;
-            esac
-          fi
-
+          # 项目名 → 配置文件映射（唯一映射表，其余脚本只读 WRT_BASE）：
+          #   IPQ60XX-AthenaDocker      -> Config-AthenaDocker.txt
+          #   IPQ60XX-AthenaNoDocker    -> Config-AthenaNoDocker.txt
+          #   IPQ60XX-NoWifi-ZNM2&360V6 -> Config-ZNM2&360V6.txt
+          # 也允许直接传入 Config-*.txt 对应的名字。
           WRT_BASE=""
           case "${WRT_CONFIG^^}" in
             *"TEST"*) ;;
+            CONFIG-*)
+              WRT_BASE="$WRT_CONFIG"
+              ;;
             *)
               case "$WRT_CONFIG" in
                 IPQ60XX-AthenaDocker) WRT_BASE="Config-AthenaDocker" ;;
@@ -125,14 +118,48 @@ jobs:
                 IPQ60XX-AthenaNoDocker) WRT_BASE="Config-AthenaNoDocker" ;;
                 *) echo "::error::no base config mapping for $WRT_CONFIG"; exit 1 ;;
               esac
-              for WRT_FILE in "$WRT_CONFIG" "$WRT_BASE"; do
-                if [ ! -f "Config/$WRT_FILE.txt" ]; then
-                  echo "::error::missing Config/$WRT_FILE.txt"
-                  exit 1
-                fi
-              done
               ;;
           esac
+          if [ -n "$WRT_BASE" ]; then
+            for WRT_FILE in "$WRT_CONFIG" "$WRT_BASE"; do
+              if [ ! -f "Config/$WRT_FILE.txt" ]; then
+                echo "::error::missing Config/$WRT_FILE.txt"
+                exit 1
+              fi
+            done
+            echo "Config mapping: $WRT_CONFIG -> Config/$WRT_BASE.txt"
+          fi
+
+          WRT_TARGET=$(grep -m 1 -oP '^CONFIG_TARGET_\K[^=_]+(?=\=y)' "./Config/$WRT_CONFIG.txt")
+          WRT_SUBTARGET=$(grep -m 1 -oP "^CONFIG_TARGET_${WRT_TARGET}_\K[^=_]+(?=\=y)" "./Config/$WRT_CONFIG.txt")
+          if [ -n "$WRT_BASE" ]; then
+            WRT_BASE_TARGET=$(grep -m 1 -oP '^CONFIG_TARGET_\K[^=_]+(?=\=y)' "Config/$WRT_BASE.txt")
+            if [ -n "$WRT_BASE_TARGET" ] && [ "$WRT_TARGET" != "$WRT_BASE_TARGET" ]; then
+              echo "::error::target mismatch: $WRT_CONFIG ($WRT_TARGET) vs Config/$WRT_BASE.txt ($WRT_BASE_TARGET)"
+              exit 1
+            fi
+          fi
+          WRT_CACHE_SOURCE=${WRT_SOURCE//\//-}
+          WRT_CACHE_BRANCH=${WRT_BRANCH//\//-}
+          WRT_CACHE_TARGET="$WRT_TARGET-$WRT_SUBTARGET"
+          WRT_CACHE_PREFIX="wrt-$WRT_CACHE_SOURCE-$WRT_CACHE_BRANCH-$WRT_CACHE_TARGET"
+          WRT_WIFI=$(grep -oE 'WIFI-(YES|NO)' <<< "${WRT_CONFIG^^}" || true)
+          if [ -z "$WRT_WIFI" ]; then
+            if [ -n "$WRT_BASE" ]; then
+              # 以映射到的配置文件为准：显式禁用 ath11k WiFi 驱动的就是无 WiFi 配置
+              if grep -qx 'CONFIG_PACKAGE_kmod-ath11k=n' "Config/$WRT_BASE.txt" 2>/dev/null; then
+                WRT_WIFI="WIFI-NO"
+              else
+                WRT_WIFI="WIFI-YES"
+              fi
+            else
+              case "${WRT_CONFIG^^}" in
+                *"NOWIFI"*) WRT_WIFI="WIFI-NO" ;;
+                *"ATHENA"*) WRT_WIFI="WIFI-YES" ;;
+                *) WRT_WIFI="none" ;;
+              esac
+            fi
+          fi
 
           WRT_HONK=0
           if [ -n "$WRT_BASE" ] && grep -qx 'CONFIG_PACKAGE_honk=y' "Config/$WRT_BASE.txt" 2>/dev/null; then
@@ -225,8 +252,8 @@ jobs:
             if [ -z "$WRT_BASE" ]; then
               echo "::error::no base config mapping for $WRT_CONFIG"; exit 1
             fi
-            echo "Profile config: Config/$WRT_CONFIG.txt + Config/GENERAL.txt + Config/$WRT_BASE.txt"
-            cat "$GITHUB_WORKSPACE/Config/$WRT_CONFIG.txt" "$GITHUB_WORKSPACE/Config/GENERAL.txt" "$GITHUB_WORKSPACE/Config/$WRT_BASE.txt" >> .config
+            echo "Profile config: Config/$WRT_CONFIG.txt (devices) + Config/$WRT_BASE.txt (mapped complete config)"
+            cat "$GITHUB_WORKSPACE/Config/$WRT_CONFIG.txt" "$GITHUB_WORKSPACE/Config/$WRT_BASE.txt" >> .config
           fi
 
           $GITHUB_WORKSPACE/Scripts/Settings.sh

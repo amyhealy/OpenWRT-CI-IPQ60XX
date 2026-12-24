@@ -58,6 +58,18 @@ Scripts——自定义脚本
 
 Config——自定义配置
 
+# 配置映射
+
+本项目只编译以下三个 IPQ60XX 项目，每个项目对应的实际编译配置如下（由 `WRT-CORE.yml` 统一解析，脚本统一读取 `WRT_BASE`）：
+
+| 项目名（QCA-ALL / WRT-TEST 选项） | 使用的配置文件 |
+| --- | --- |
+| `IPQ60XX-AthenaDocker` | `Config/Config-AthenaDocker.txt` |
+| `IPQ60XX-AthenaNoDocker` | `Config/Config-AthenaNoDocker.txt` |
+| `IPQ60XX-NoWifi-ZNM2&360V6` | `Config/Config-ZNM2&360V6.txt` |
+
+合并顺序为：设备配置 + 映射到的 `Config/Config-*.txt`。`Config-*.txt` 已包含完整的通用包与定制项，是每个项目实际生效的完整配置（不再依赖已删除的 `GENERAL.txt`）。
+
 ## Star History
 
 <a href="https://www.star-history.com/?repos=vikingyfy%2Fopenwrt-ci&type=date&legend=top-left">

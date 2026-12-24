@@ -123,9 +123,11 @@ chmod 755 ./files/etc/hotplug.d/net/50-vnstat-wifi \
 	./files/etc/uci-defaults/99-vnstat-counters 2>/dev/null || true
 
 
-# Athena 配置预置：仅 AthenaDocker / AthenaNoDocker 带入 nlbwmon/vnstat 配置（ZNM2&360V6 不受影响）
-case "${WRT_CONFIG^^}" in
-	IPQ60XX-ATHENADOCKER|IPQ60XX-ATHENANODOCKER)
+# Athena 配置预置：仅映射到 Config-Athena*.txt 的项目带入 nlbwmon/vnstat 配置
+# （ZNM2&360V6 不受影响）。按 WRT_BASE 判断，不依赖项目名写法。
+ATHENA_PROFILE="${WRT_BASE:-$WRT_CONFIG}"
+case "${ATHENA_PROFILE^^}" in
+	*ATHENADOCKER|*ATHENANODOCKER)
 		mkdir -p ./files
 		cp -a "$GITHUB_WORKSPACE/profile-files/athena/." ./files/
 		chmod 644 ./files/etc/config/vnstat ./files/etc/config/nlbwmon \
