@@ -45,3 +45,8 @@ FIX "natmapt" "$NATMAPT_FILE" sed -i "s/network/services/g" "$NATMAPT_FILE"
 ATHENA_LED_MENU="$PACKAGE_PATH/emortal/luci-app-athena-led/root/usr/share/luci/menu.d/luci-app-athena-led.json"
 ATHENA_LED_MENU_SRC="$(cd "$(dirname "$0")/.." && pwd)/patches/athena-led/luci-app-athena-led.json"
 FIX "athena-led-menu" "$ATHENA_LED_MENU" cp -f "$ATHENA_LED_MENU_SRC" "$ATHENA_LED_MENU"
+
+#修改wolultra菜单位置：控制 -> 服务
+WOLULTRA_MENU="$PACKAGE_PATH/viking/luci-app-wolultra/root/usr/share/luci/menu.d/luci-app-wolultra.json"
+WOLULTRA_MENU_SRC="$(cd "$(dirname "$0")/.." && pwd)/patches/wolultra/luci-app-wolultra.json"
+FIX "wolultra-menu" "$WOLULTRA_MENU" cp -f "$WOLULTRA_MENU_SRC" "$WOLULTRA_MENU"

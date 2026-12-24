@@ -1,0 +1,14 @@
+{
+	"admin/services/wolultra": {
+		"title": "WOL Ultra",
+		"order": 95,
+		"action": {
+			"type": "view",
+			"path": "wolultra"
+		},
+		"depends": {
+			"acl": [ "luci-app-wolultra" ],
+			"fs": { "/etc/config/wolultra": "file" }
+		}
+	}
+}
