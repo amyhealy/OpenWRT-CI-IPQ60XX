@@ -183,8 +183,18 @@ jobs:
             WRT_HONK=1
           fi
 
+          # 生成的项目名固定格式：Qualcommax-IPQ60XX-设备名-owrt-日期-时间
+          # 平台名由 target/subtarget 推导（qualcommax/ipq60xx -> Qualcommax-IPQ60XX）
+          WRT_PLATFORM="${WRT_TARGET^}-${WRT_SUBTARGET^^}"
+          WRT_DEVICE="$WRT_CONFIG"
+          case "${WRT_DEVICE^^}" in
+            IPQ60XX-*) WRT_DEVICE="${WRT_DEVICE#IPQ60XX-}" ;;
+          esac
+          WRT_PROJECT="${WRT_PLATFORM}-${WRT_DEVICE}"
+
           {
             echo "WRT_INFO=${WRT_SOURCE%%/*}"
+            echo "WRT_PROJECT=$WRT_PROJECT"
             echo "WRT_BASE=$WRT_BASE"
             echo "WRT_HONK=$WRT_HONK"
             echo "WRT_MARK=${GITHUB_REPOSITORY%%/*}"
@@ -427,7 +437,7 @@ jobs:
       - name: Release Firmware
         uses: softprops/action-gh-release@master
         with:
-          tag_name: ${{env.WRT_CONFIG}}-${{env.WRT_INFO}}-${{env.WRT_BRANCH}}-${{env.WRT_DATE}}
+          tag_name: ${{env.WRT_PROJECT}}-${{env.WRT_BRANCH}}-${{env.WRT_DATE}}
           files: ./wrt/upload/*.*
           body: |
             这是个平台固件包，内含多个设备！
