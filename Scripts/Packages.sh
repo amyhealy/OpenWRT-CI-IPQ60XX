@@ -46,7 +46,18 @@ UPDATE_PACKAGE() {
 # UPDATE_PACKAGE "open-app-filter" "destan19/OpenAppFilter" "master" "" "luci-app-appfilter oaf" 这样会把原有的open-app-filter，luci-app-appfilter，oaf相关组件删除，不会出现coremark错误。
 
 # UPDATE_PACKAGE "包名" "项目地址" "项目分支" "pkg，可选，从大杂烩中单独提取包名插件"
-UPDATE_PACKAGE "argon" "sbwml/luci-theme-argon" "openwrt-25.12"
+# Argon 主题按 jerrykuku/luci-theme-argon 的 v2.4.8 tag 锁定版本
+# （sbwml/luci-theme-argon 的 openwrt-25.12 分支仍停在 2.4.2）。
+UPDATE_PACKAGE "argon" "jerrykuku/luci-theme-argon" "v2.4.8"
+if [ ! -f "./package/luci-theme-argon/Makefile" ]; then
+	echo "!! argon: luci-theme-argon clone failed or missing Makefile"
+	exit 1
+fi
+if ! grep -q '^PKG_VERSION:=2\.4\.8$' "./package/luci-theme-argon/Makefile"; then
+	echo "!! argon: expected luci-theme-argon 2.4.8, got: $(grep -m1 '^PKG_VERSION:=' ./package/luci-theme-argon/Makefile)"
+	exit 1
+fi
+echo "argon: luci-theme-argon pinned to 2.4.8 (jerrykuku/luci-theme-argon v2.4.8)"
 UPDATE_PACKAGE "aurora" "eamonxg/luci-theme-aurora" "master"
 UPDATE_PACKAGE "aurora-config" "eamonxg/luci-app-aurora-config" "master"
 UPDATE_PACKAGE "fluent" "LazuliKao/luci-theme-fluent" "main"
