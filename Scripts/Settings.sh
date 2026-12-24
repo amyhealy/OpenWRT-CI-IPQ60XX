@@ -41,8 +41,13 @@ sed -i "s/hostname='.*'/hostname='$WRT_NAME'/g" $CFG_FILE
 echo "CONFIG_PACKAGE_luci=y" >> ./.config
 echo "CONFIG_LUCI_LANG_zh_Hans=y" >> ./.config
 echo "CONFIG_PACKAGE_luci-theme-$WRT_THEME=y" >> ./.config
-echo "CONFIG_PACKAGE_luci-app-$WRT_THEME=y" >> ./.config
-echo "CONFIG_PACKAGE_luci-app-$WRT_THEME-config=y" >> ./.config
+if [ "$WRT_THEME" = "argon" ]; then
+	# Argon 主题与配置应用分别来自两个仓库，没有 luci-app-argon 这个包
+	echo "CONFIG_PACKAGE_luci-app-argon-config=y" >> ./.config
+else
+	echo "CONFIG_PACKAGE_luci-app-$WRT_THEME=y" >> ./.config
+	echo "CONFIG_PACKAGE_luci-app-$WRT_THEME-config=y" >> ./.config
+fi
 
 # 上游已把 Rust 工具链从 feeds/packages/lang/rust 挪到源码树 tools/rust + include/rust-values.mk，
 # 旧的 prepare-rust.sh 无法再给 feed 打补丁。这里改用上游自带的 CONFIG_RUST_TOOLCHAIN_PREBUILT

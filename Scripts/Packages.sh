@@ -58,6 +58,15 @@ if ! grep -q '^PKG_VERSION:=2\.4\.8$' "./package/luci-theme-argon/Makefile"; the
 	exit 1
 fi
 echo "argon: luci-theme-argon pinned to 2.4.8 (jerrykuku/luci-theme-argon v2.4.8)"
+
+# Argon 配置应用：jerrykuku/luci-app-argon-config v2.5.0-beta.1
+# （与 luci-theme-argon v2.4.8 配套，提供 Argon 配色/壁纸/登录样式等设置页）
+UPDATE_PACKAGE "argon-config" "jerrykuku/luci-app-argon-config" "v2.5.0-beta.1"
+if [ ! -f "./package/luci-app-argon-config/Makefile" ] || [ ! -f "./package/luci-app-argon-config/root/etc/config/argon" ]; then
+	echo "!! argon-config: luci-app-argon-config clone failed or incomplete"
+	exit 1
+fi
+echo "argon-config: luci-app-argon-config pinned to v2.5.0-beta.1 (jerrykuku/luci-app-argon-config)"
 UPDATE_PACKAGE "aurora" "eamonxg/luci-theme-aurora" "master"
 UPDATE_PACKAGE "aurora-config" "eamonxg/luci-app-aurora-config" "master"
 UPDATE_PACKAGE "fluent" "LazuliKao/luci-theme-fluent" "main"
@@ -65,7 +74,6 @@ UPDATE_PACKAGE "footstrap" "VizzleTF/luci-theme-footstrap" "main"
 UPDATE_PACKAGE "kucat" "sirpdboy/luci-theme-kucat" "master"
 UPDATE_PACKAGE "kucat-config" "sirpdboy/luci-app-kucat-config" "master"
 UPDATE_PACKAGE "shadcn" "eamonxg/luci-theme-shadcn" "main"
-UPDATE_PACKAGE "vantage" "anothaDev/luci-theme-vantage" "main"
 
 UPDATE_PACKAGE "momo" "nikkinikki-org/OpenWrt-momo" "main"
 UPDATE_PACKAGE "nikki" "nikkinikki-org/OpenWrt-nikki" "main"

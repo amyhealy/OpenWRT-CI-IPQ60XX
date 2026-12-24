@@ -26,8 +26,9 @@ FIX() {
 GNUTLS_FILE="$FEEDS_PATH/packages/libs/gnutls/Makefile"
 FIX "gnutls" "$GNUTLS_FILE" sed -i '/package.mk/a CONFIGURE_ARGS += --without-tpm2' "$GNUTLS_FILE"
 
-#修改argon主题字体和颜色（兼容原先的嵌套布局与 jerrykuku v2.4.8 的根布局）
-ARGON_FILE="$PACKAGE_PATH/luci-theme-argon/luci-app-argon-config/root/etc/config/argon"
+#修改argon主题字体和颜色（优先 jerrykuku/luci-app-argon-config 独立包路径）
+ARGON_FILE="$PACKAGE_PATH/luci-app-argon-config/root/etc/config/argon"
+[ -f "$ARGON_FILE" ] || ARGON_FILE="$PACKAGE_PATH/luci-theme-argon/luci-app-argon-config/root/etc/config/argon"
 [ -f "$ARGON_FILE" ] || ARGON_FILE="$PACKAGE_PATH/luci-theme-argon/root/etc/config/argon"
 FIX "theme-argon" "$ARGON_FILE" sed -i "s/primary '.*'/primary '#31a1a1'/g; s/'0.2'/'0.5'/g; s/'none'/'bing'/g; s/'600'/'normal'/g" "$ARGON_FILE"
 
