@@ -139,8 +139,13 @@ MENU_ORDER "nlbwmon" "$FEEDS_PATH/luci/applications/luci-app-nlbwmon/root/usr/sh
 MENU_ORDER "vnstat2" "$VNSTAT2_MENU" "admin/services/vnstat2" 50 || exit 1
 MENU_ORDER "ddns-go" "$PACKAGE_PATH/luci-app-ddns-go/luci-app-ddns-go/root/usr/share/luci/menu.d/luci-app-ddns-go.json" \
 	"admin/services/ddns-go" 60 || exit 1
-MENU_ORDER "openlist2" "$PACKAGE_PATH/luci-app-openlist2/luci-app-openlist2/root/usr/share/luci/menu.d/luci-app-openlist2.json" \
-	"admin/services/openlist2" 70 || exit 1
+MENU_ORDER "openlist" "$FEEDS_PATH/luci/applications/luci-app-openlist/root/usr/share/luci/menu.d/luci-app-openlist.json" \
+	"admin/services/openlist" 70 || exit 1
+#openlist2（sbwml 版，包名 luci-app-openlist2）如启用也保持同一顺序
+OPENLIST2_MENU="$PACKAGE_PATH/luci-app-openlist2/luci-app-openlist2/root/usr/share/luci/menu.d/luci-app-openlist2.json"
+if [ -f "$OPENLIST2_MENU" ]; then
+	MENU_ORDER "openlist2" "$OPENLIST2_MENU" "admin/services/openlist2" 70 || exit 1
+fi
 MENU_ORDER "qbittorrent" "$PACKAGE_PATH/luci-app-qbittorrent/luci-app-qbittorrent/root/usr/share/luci/menu.d/luci-app-qbittorrent.json" \
 	"admin/services/qbittorrent" 80 || exit 1
 #WOL Ultra 的 order 在 patches/wolultra/luci-app-wolultra.json 中固定为 90
