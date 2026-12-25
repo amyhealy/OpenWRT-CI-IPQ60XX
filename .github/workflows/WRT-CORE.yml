@@ -439,18 +439,19 @@ jobs:
                   fi
                 done
               fi
-              # 固件名：Qualcommax-IPQ60XX-<设备标识>-owrt-<日期-时间>-<镜像类型>.<后缀>
-              case "${WRT_CONFIG^^}" in
-                *NOWIFI-ZNM2*360V6*)
-                  case "$DEV" in
-                    zn_m2) DEV_NAME="NoWifi-ZNM2" ;;
-                    qihoo_360v6) DEV_NAME="NoWifi-360V6" ;;
-                    "") DEV_NAME="NoWifi-ZNM2-360V6" ;;
-                    *) DEV_NAME="NoWifi-${DEV//_/-}" ;;
+              # 固件名：Qualcommax-IPQ60XX-<设备名>-owrt-<日期-时间>-<镜像类型>.<后缀>
+              # 按设备固定设备名：zn_m2 -> ZNM2，qihoo_360v6 -> 360V6，jdcloud_re-cs-02 -> Athena
+              case "$DEV" in
+                zn_m2) DEV_NAME="ZNM2" ;;
+                qihoo_360v6) DEV_NAME="360V6" ;;
+                jdcloud_re-cs-02) DEV_NAME="Athena" ;;
+                "")
+                  case "${WRT_CONFIG^^}" in
+                    *ZNM2*360V6*) DEV_NAME="ZNM2-360V6" ;;
+                    *ATHENANODOCKER*|*ATHENADOCKER*) DEV_NAME="Athena" ;;
+                    *) DEV_NAME="${WRT_CONFIG#IPQ60XX-}"; DEV_NAME="${DEV_NAME//&/-}" ;;
                   esac ;;
-                *ATHENANODOCKER*) DEV_NAME="AthenaNoDocker" ;;
-                *ATHENADOCKER*) DEV_NAME="AthenaDocker" ;;
-                *) DEV_NAME="${WRT_CONFIG#IPQ60XX-}"; DEV_NAME="${DEV_NAME//&/-}" ;;
+                *) DEV_NAME="${DEV//_/-}" ;;
               esac
               NEW_FILE="${WRT_PLATFORM}-${DEV_NAME}-${WRT_BRANCH}-${WRT_DATE}${IMG:+-$IMG}.${EXT}"
               mv -f "$FILE" "./upload/$NEW_FILE"
