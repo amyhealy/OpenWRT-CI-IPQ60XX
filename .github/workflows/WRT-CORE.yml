@@ -468,15 +468,15 @@ jobs:
           tag_name: ${{env.WRT_PROJECT}}-${{env.WRT_BRANCH}}-${{env.WRT_DATE}}
           files: ./wrt/upload/*.*
           body: |
-            设备平台：${{env.WRT_TARGET}}
-            固件配置：${{env.WRT_CONFIG}}
-            源码：${{env.WRT_REPO}}
-            分支：${{env.WRT_BRANCH}}
-            登录地址：${{env.WRT_IP}}
-            登录密码：${{env.WRT_PW}}
-            主机名：${{env.WRT_NAME}}
-            内核版本：${{env.WRT_KVER}}
-            插件列表：${{env.WRT_LIST}}
+            设备平台： ${{env.WRT_TARGET}}
+            固件配置： ${{env.WRT_CONFIG}}
+            源码： ${{env.WRT_REPO}}
+            分支： ${{env.WRT_BRANCH}}
+            登录地址： ${{env.WRT_IP}}
+            登录密码： ${{env.WRT_PW}}
+            主机名： ${{env.WRT_NAME}}
+            内核版本： ${{env.WRT_KVER}}
+            插件列表： ${{env.WRT_LIST}}
 
       - name: Clean Releases Older Than 3 Days
         if: ${{ !inputs.WRT_TEST && always() }}
