@@ -195,6 +195,7 @@ jobs:
           {
             echo "WRT_INFO=${WRT_SOURCE%%/*}"
             echo "WRT_PROJECT=$WRT_PROJECT"
+            echo "WRT_PLATFORM=$WRT_PLATFORM"
             echo "WRT_BASE=$WRT_BASE"
             echo "WRT_HONK=$WRT_HONK"
             echo "WRT_MARK=${GITHUB_REPOSITORY%%/*}"
@@ -423,10 +424,36 @@ jobs:
             find ./bin/targets/ -iregex ".*\(buildinfo\|json\|sha256sums\|packages\)$" -exec rm -rf {} +
 
             for FILE in $(find ./bin/targets/ -type f -iname "*$WRT_TARGET*") ; do
-              EXT=$(basename $FILE | cut -d '.' -f 2-)
-              NAME=$(basename $FILE | cut -d '.' -f 1 | grep -io "\($WRT_TARGET\).*")
-              NEW_FILE="$NAME"-"$WRT_INFO"-"$WRT_BRANCH"-"$WRT_WIFI"-"$WRT_DATE"."$EXT"
-              mv -f $FILE ./upload/$NEW_FILE
+              EXT=$(basename "$FILE" | cut -d '.' -f 2-)
+              NAME=$(basename "$FILE" | cut -d '.' -f 1 | grep -io "\($WRT_TARGET\).*")
+              # 从镜像名中拆出设备名与镜像类型，例如 qualcommax-ipq60xx-zn_m2-squashfs-sysupgrade
+              REL="${NAME#${WRT_TARGET}-${WRT_SUBTARGET}-}"
+              DEV=""
+              IMG=""
+              if [ "$REL" != "$NAME" ]; then
+                for MARK in squashfs initramfs factory sysupgrade kernel uImage rootfs ubi; do
+                  if [[ "$REL" == *-"$MARK"* ]]; then
+                    DEV="${REL%%-"$MARK"*}"
+                    IMG="${REL#${DEV}-}"
+                    break
+                  fi
+                done
+              fi
+              # 固件名：Qualcommax-IPQ60XX-<设备标识>-owrt-<日期-时间>-<镜像类型>.<后缀>
+              case "${WRT_CONFIG^^}" in
+                *NOWIFI-ZNM2*360V6*)
+                  case "$DEV" in
+                    zn_m2) DEV_NAME="NoWifi-ZNM2" ;;
+                    qihoo_360v6) DEV_NAME="NoWifi-360V6" ;;
+                    "") DEV_NAME="NoWifi-ZNM2-360V6" ;;
+                    *) DEV_NAME="NoWifi-${DEV//_/-}" ;;
+                  esac ;;
+                *ATHENANODOCKER*) DEV_NAME="AthenaNoDocker" ;;
+                *ATHENADOCKER*) DEV_NAME="AthenaDocker" ;;
+                *) DEV_NAME="${WRT_CONFIG#IPQ60XX-}"; DEV_NAME="${DEV_NAME//&/-}" ;;
+              esac
+              NEW_FILE="${WRT_PLATFORM}-${DEV_NAME}-${WRT_BRANCH}-${WRT_DATE}${IMG:+-$IMG}.${EXT}"
+              mv -f "$FILE" "./upload/$NEW_FILE"
             done
 
             find ./bin/targets/ -type f -exec mv -f {} ./upload/ \;
