@@ -1,7 +1,7 @@
 {
 	"admin/services/wifihistory": {
 		"title": "Station History",
-		"order": 140,
+		"order": 130,
 		"action": {
 			"type": "view",
 			"path": "status/wifihistory"

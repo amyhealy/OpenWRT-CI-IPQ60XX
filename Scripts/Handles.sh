@@ -117,7 +117,7 @@ echo "vnstat2: menu moved to services"
 
 #“服务”菜单自定义顺序：Honk > OpenClash > HomeProxy > 宽带监控 > 流量监控器
 #  > OpenList > DDNS-GO > qBittorrent > 超级网络唤醒 > UPnP > DDNSTO
-#  > Vlmcsd KMS > 雅典娜LED > WIFI客户端历史记录
+#  > Vlmcsd KMS > WIFI客户端历史记录 > 雅典娜LED
 #任一项设置失败或回读不一致直接中止编译，避免顺序未生效却继续出固件
 HONK_MENU="$PACKAGE_PATH/luci-app-honk/root/usr/share/luci/menu.d/luci-app-honk.json"
 if [ -f "$HONK_MENU" ]; then
@@ -172,8 +172,8 @@ fi
 echo "ddnsto: menu order verified (110)"
 MENU_ORDER "vlmcsd" "$FEEDS_PATH/luci/applications/luci-app-vlmcsd/root/usr/share/luci/menu.d/luci-app-vlmcsd.json" \
 	"admin/services/vlmcsd" 120 || exit 1
-MENU_ORDER "athena-led" "$ATHENA_LED_MENU" "admin/services/athena_led" 130 || exit 1
-MENU_ORDER "wifihistory" "$WIFIHISTORY_MENU" "admin/services/wifihistory" 140 || exit 1
+MENU_ORDER "wifihistory" "$WIFIHISTORY_MENU" "admin/services/wifihistory" 130 || exit 1
+MENU_ORDER "athena-led" "$ATHENA_LED_MENU" "admin/services/athena_led" 140 || exit 1
 echo "services menu order all applied and verified"
 
 #LuCI 主界面 DHCPv4 租约排序：静态分配在前，其余在后，组内按 IPv4 数值升序
