@@ -115,7 +115,7 @@ if [ ! -f "$VNSTAT2_MENU" ] || ! grep -q '"admin/services/vnstat2"' "$VNSTAT2_ME
 fi
 echo "vnstat2: menu moved to services"
 
-#“服务”菜单自定义顺序：Honk > HomeProxy > OpenClash > 宽带监控 > 流量监控器
+#“服务”菜单自定义顺序：Honk > OpenClash > HomeProxy > 宽带监控 > 流量监控器
 #  > OpenList > DDNS-GO > qBittorrent > 超级网络唤醒 > UPnP > DDNSTO
 #  > Vlmcsd KMS > 雅典娜LED > WIFI客户端历史记录
 #任一项设置失败或回读不一致直接中止编译，避免顺序未生效却继续出固件
@@ -125,15 +125,15 @@ if [ -f "$HONK_MENU" ]; then
 else
 	echo "honk: menu file not present (profile without honk), skip"
 fi
-MENU_ORDER "homeproxy" "$PACKAGE_PATH/packages/luci-app-homeproxy/root/usr/share/luci/menu.d/luci-app-homeproxy.json" \
-	"admin/services/homeproxy" 20 || exit 1
 OPENCLASH_CTRL="$PACKAGE_PATH/luci-app-openclash/luasrc/controller/openclash.lua"
-FIX "openclash-menu" "$OPENCLASH_CTRL" sed -i 's/_("OpenClash"), [0-9][0-9]*)/_("OpenClash"), 30)/' "$OPENCLASH_CTRL"
-if [ ! -f "$OPENCLASH_CTRL" ] || ! grep -q '_("OpenClash"), 30)' "$OPENCLASH_CTRL"; then
+FIX "openclash-menu" "$OPENCLASH_CTRL" sed -i 's/_("OpenClash"), [0-9][0-9]*)/_("OpenClash"), 20)/' "$OPENCLASH_CTRL"
+if [ ! -f "$OPENCLASH_CTRL" ] || ! grep -q '_("OpenClash"), 20)' "$OPENCLASH_CTRL"; then
 	echo "!! openclash: menu order NOT applied ($OPENCLASH_CTRL)"
 	exit 1
 fi
-echo "openclash: menu order verified (30)"
+echo "openclash: menu order verified (20)"
+MENU_ORDER "homeproxy" "$PACKAGE_PATH/packages/luci-app-homeproxy/root/usr/share/luci/menu.d/luci-app-homeproxy.json" \
+	"admin/services/homeproxy" 30 || exit 1
 MENU_ORDER "nlbwmon" "$FEEDS_PATH/luci/applications/luci-app-nlbwmon/root/usr/share/luci/menu.d/luci-app-nlbwmon.json" \
 	"admin/services/nlbw" 40 || exit 1
 MENU_ORDER "vnstat2" "$VNSTAT2_MENU" "admin/services/vnstat2" 50 || exit 1
