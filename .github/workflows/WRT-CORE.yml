@@ -212,7 +212,8 @@ jobs:
           } >> "$GITHUB_ENV"
           case "${WRT_CONFIG^^}" in
             *ZNM2*360V6*) WRT_TITLE_DEV="ZNM2&360V6" ;;
-            *ATHENANODOCKER*|*ATHENADOCKER*) WRT_TITLE_DEV="Athena" ;;
+            *ATHENANODOCKER*) WRT_TITLE_DEV="AthenaNoDocker" ;;
+            *ATHENADOCKER*) WRT_TITLE_DEV="AthenaDocker" ;;
             *) WRT_TITLE_DEV="${WRT_DEVICE//&/-}" ;;
           esac
           echo "WRT_TITLE=${WRT_TITLE_DEV}-squashfs-sysupgrade-${WRT_STAMP}" >> "$GITHUB_ENV"
@@ -425,7 +426,8 @@ jobs:
 
           case "${WRT_CONFIG^^}" in
             *ZNM2*360V6*) CONF_DEV="ZNM2-360V6" ;;
-            *ATHENANODOCKER*|*ATHENADOCKER*) CONF_DEV="Athena" ;;
+            *ATHENANODOCKER*) CONF_DEV="AthenaNoDocker" ;;
+            *ATHENADOCKER*) CONF_DEV="AthenaDocker" ;;
             *) CONF_DEV="${WRT_CONFIG#IPQ60XX-}"; CONF_DEV="${CONF_DEV//&/-}" ;;
           esac
           cp -f ./.config "./upload/Config-${CONF_DEV}-${WRT_STAMP}.txt"
@@ -453,17 +455,12 @@ jobs:
                 done
               fi
               # 固件名：<设备名>-<镜像类型>-<日期-时间>.<后缀>，例如 ZNM2-squashfs-sysupgrade-20261225-17.31.01.bin
-              # 按设备固定设备名：zn_m2 -> ZNM2，qihoo_360v6 -> 360V6，jdcloud_re-cs-02 -> Athena
+              # 设备名固定：zn_m2 -> ZNM2，qihoo_360v6 -> 360V6，jdcloud_re-cs-02 -> 按配置区分
+              # （AthenaDocker / AthenaNoDocker），其余情况同样使用 CONF_DEV
               case "$DEV" in
                 zn_m2) DEV_NAME="ZNM2" ;;
                 qihoo_360v6) DEV_NAME="360V6" ;;
-                jdcloud_re-cs-02) DEV_NAME="Athena" ;;
-                "")
-                  case "${WRT_CONFIG^^}" in
-                    *ZNM2*360V6*) DEV_NAME="ZNM2-360V6" ;;
-                    *ATHENANODOCKER*|*ATHENADOCKER*) DEV_NAME="Athena" ;;
-                    *) DEV_NAME="${WRT_CONFIG#IPQ60XX-}"; DEV_NAME="${DEV_NAME//&/-}" ;;
-                  esac ;;
+                jdcloud_re-cs-02|"") DEV_NAME="$CONF_DEV" ;;
                 *) DEV_NAME="${DEV//_/-}" ;;
               esac
               NEW_FILE="${DEV_NAME}${IMG:+-$IMG}-${WRT_STAMP}.${EXT}"
