@@ -43,7 +43,6 @@ CONFIG_PACKAGE_luci-app-argon-config=y
 CONFIG_PACKAGE_luci-theme-argon=y
 CONFIG_PACKAGE_luci-app-athena-led=n
 CONFIG_PACKAGE_luci-app-wolultra=y
-CONFIG_PACKAGE_luci-app-ddnsto=y
 #Honk 透明代理：本配置（IPQ60XX-NoWifi-ZNM2&360V6）不编译 honk / luci-app-honk /
 #honk-btf，也不需要为 pahole 打开内核 DWARF（BTF 只有 AthenaDocker / AthenaNoDocker 需要）。
 CONFIG_PACKAGE_honk=n

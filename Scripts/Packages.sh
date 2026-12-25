@@ -204,12 +204,3 @@ if [ "$HONK_ENABLED" = "1" ]; then
 else
 	echo "honk: disabled for ${WRT_CONFIG:-current profile}; skip honk / luci-app-honk / honk-btf"
 fi
-
-# DDNSTO 仓库包含 ddnsto 后端和 luci-app-ddnsto
-DDNSTO_DIR="./package/ddnsto"
-if [ ! -d "$DDNSTO_DIR" ]; then
-	git clone --depth=1 --single-branch --branch main \
-		https://github.com/linkease/ddnsto-openwrt-package.git "$DDNSTO_DIR"
-else
-	echo "$DDNSTO_DIR already exists; skip cloning DDNSTO"
-fi

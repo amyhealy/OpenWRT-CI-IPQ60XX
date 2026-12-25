@@ -116,7 +116,7 @@ fi
 echo "vnstat2: menu moved to services"
 
 #“服务”菜单自定义顺序：Honk > OpenClash > HomeProxy > 宽带监控 > 流量监控器
-#  > OpenList > DDNS-GO > qBittorrent > 超级网络唤醒 > UPnP > DDNSTO
+#  > OpenList > DDNS-GO > qBittorrent > 超级网络唤醒 > UPnP
 #  > Vlmcsd KMS > WIFI客户端历史记录 > 雅典娜LED
 #任一项设置失败或回读不一致直接中止编译，避免顺序未生效却继续出固件
 HONK_MENU="$PACKAGE_PATH/luci-app-honk/root/usr/share/luci/menu.d/luci-app-honk.json"
@@ -163,13 +163,6 @@ MENU_ORDER "qbittorrent" "$PACKAGE_PATH/luci-app-qbittorrent/luci-app-qbittorren
 MENU_ORDER "wolultra" "$WOLULTRA_MENU" "admin/services/wolultra" 90 || exit 1
 MENU_ORDER "upnp" "$PACKAGE_PATH/packages/luci-app-upnp/root/usr/share/luci/menu.d/luci-app-upnp.json" \
 	"admin/services/upnp" 100 || exit 1
-DDNSTO_CTRL="$PACKAGE_PATH/ddnsto/luci-app-ddnsto/luasrc/controller/ddnsto.lua"
-FIX "ddnsto-menu" "$DDNSTO_CTRL" sed -i 's/_("DDNSTO 远程控制"), [0-9][0-9]*)/_("DDNSTO 远程控制"), 110)/' "$DDNSTO_CTRL"
-if [ ! -f "$DDNSTO_CTRL" ] || ! grep -q '_("DDNSTO 远程控制"), 110)' "$DDNSTO_CTRL"; then
-	echo "!! ddnsto: menu order NOT applied ($DDNSTO_CTRL)"
-	exit 1
-fi
-echo "ddnsto: menu order verified (110)"
 MENU_ORDER "vlmcsd" "$FEEDS_PATH/luci/applications/luci-app-vlmcsd/root/usr/share/luci/menu.d/luci-app-vlmcsd.json" \
 	"admin/services/vlmcsd" 120 || exit 1
 MENU_ORDER "wifihistory" "$WIFIHISTORY_MENU" "admin/services/wifihistory" 130 || exit 1
