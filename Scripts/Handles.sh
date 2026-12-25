@@ -137,18 +137,7 @@ echo "openclash: menu order verified (30)"
 MENU_ORDER "nlbwmon" "$FEEDS_PATH/luci/applications/luci-app-nlbwmon/root/usr/share/luci/menu.d/luci-app-nlbwmon.json" \
 	"admin/services/nlbw" 40 || exit 1
 MENU_ORDER "vnstat2" "$VNSTAT2_MENU" "admin/services/vnstat2" 50 || exit 1
-#修改ddns-go菜单：去掉“DDNS-GO操作台”标签页，Base Setting 改为“基础设置”
-DDNSGO_MENU="$PACKAGE_PATH/luci-app-ddns-go/luci-app-ddns-go/root/usr/share/luci/menu.d/luci-app-ddns-go.json"
-DDNSGO_MENU_SRC="$(cd "$(dirname "$0")/.." && pwd)/patches/ddns-go/luci-app-ddns-go.json"
-FIX "ddns-go-menu" "$DDNSGO_MENU" cp -f "$DDNSGO_MENU_SRC" "$DDNSGO_MENU"
-if [ ! -f "$DDNSGO_MENU" ] || grep -q '"admin/services/ddns-go/ddns-go"' "$DDNSGO_MENU" \
-	|| ! grep -q '"基础设置"' "$DDNSGO_MENU" \
-	|| ! python3 -c "import json,sys; json.load(open(sys.argv[1], encoding='utf-8'))" "$DDNSGO_MENU" 2>/dev/null; then
-	echo "!! ddns-go: menu patch NOT applied ($DDNSGO_MENU)"
-	exit 1
-fi
-echo "ddns-go: control panel tab removed, Base Setting renamed to 基础设置"
-MENU_ORDER "ddns-go" "$DDNSGO_MENU" \
+MENU_ORDER "ddns-go" "$PACKAGE_PATH/luci-app-ddns-go/luci-app-ddns-go/root/usr/share/luci/menu.d/luci-app-ddns-go.json" \
 	"admin/services/ddns-go" 60 || exit 1
 MENU_ORDER "openlist" "$FEEDS_PATH/luci/applications/luci-app-openlist/root/usr/share/luci/menu.d/luci-app-openlist.json" \
 	"admin/services/openlist" 70 || exit 1
