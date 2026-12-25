@@ -267,6 +267,97 @@ function isStaticLeaseRecord(columns, record) {
 \treturn !!(staticLeases.ip[ip] || staticLeases.mac[mac]);
 }
 
+/* 客户端明细弹窗分页：IPv4/IPv6 流量明细每页 10 条，表格右下角带页码按钮与每页条数选择。 */
+function renderDetailPagedTable(table, rows, state) {
+\tif (!table)
+\t\treturn;
+
+\tconst size = state.size;
+\tconst pages = Math.max(1, Math.ceil(rows.length / size));
+\tconst cur = Math.min(Math.max(1, state.page), pages);
+\tstate.page = cur;
+\tconst start = (cur - 1) * size;
+\tcbi_update_table(table, rows.slice(start, start + size));
+
+\tlet pager = table.nextElementSibling;
+\tif (!pager || !pager.classList || !pager.classList.contains('nlbw-detail-pager')) {
+\t\tpager = E('div', { 'class': 'nlbw-detail-pager' });
+\t\ttable.parentNode.insertBefore(pager, table.nextSibling);
+\t}
+
+\twhile (pager.firstChild)
+\t\tpager.removeChild(pager.firstChild);
+
+\tpager.style.cssText = 'display:flex;justify-content:flex-end;align-items:center;gap:6px;margin:8px 0 0;flex-wrap:wrap;';
+\tif (!rows.length || pages <= 1) {
+\t\tpager.style.display = 'none';
+\t\treturn;
+\t}
+\tpager.style.display = '';
+
+\tconst btnStyle = 'min-width:30px;height:30px;padding:0 8px;border:1px solid #dcdfe6;border-radius:4px;background:#fff;color:#606266;cursor:pointer;font-size:13px;line-height:28px;text-align:center;box-sizing:border-box;';
+\tconst activeStyle = 'border-color:#409eff;color:#409eff;';
+\tconst disabledStyle = 'opacity:.45;cursor:not-allowed;';
+
+\tfunction mkBtn(label, page, opts) {
+\t\tconst b = E('button', {
+\t\t\t'type': 'button',
+\t\t\t'style': btnStyle + (opts && opts.active ? activeStyle : '') + (opts && opts.disabled ? disabledStyle : '')
+\t\t}, label);
+\t\tb.disabled = !!(opts && opts.disabled);
+\t\tb.addEventListener('click', function(ev) {
+\t\t\tev.preventDefault();
+\t\t\tev.stopPropagation();
+\t\t\tif (b.disabled)
+\t\t\t\treturn;
+\t\t\tstate.page = page;
+\t\t\trenderDetailPagedTable(table, rows, state);
+\t\t});
+\t\treturn b;
+\t}
+
+\tpager.appendChild(mkBtn('<', cur - 1, { disabled: cur <= 1 }));
+
+\tconst items = [];
+\tif (pages <= 5) {
+\t\tfor (let i = 1; i <= pages; i++)
+\t\t\titems.push(i);
+\t}
+\telse {
+\t\titems.push(1);
+\t\tconst s = Math.max(2, cur - 1), e = Math.min(pages - 1, cur + 1);
+\t\tif (s > 2)
+\t\t\titems.push('...');
+\t\tfor (let i = s; i <= e; i++)
+\t\t\titems.push(i);
+\t\tif (e < pages - 1)
+\t\t\titems.push('...');
+\t\titems.push(pages);
+\t}
+\tfor (let it of items) {
+\t\tif (it === '...')
+\t\t\tpager.appendChild(E('span', { 'style': 'padding:0 2px;color:#909399;' }, '...'));
+\t\telse
+\t\t\tpager.appendChild(mkBtn(String(it), it, { active: it === cur }));
+\t}
+
+\tpager.appendChild(mkBtn('>', cur + 1, { disabled: cur >= pages }));
+
+\tconst sel = E('select', {
+\t\t'style': 'height:30px;border:1px solid #dcdfe6;border-radius:4px;background:#fff;color:#606266;padding:0 6px;font-size:13px;box-sizing:border-box;'
+\t});
+\tfor (let n of [10, 20, 50, 100])
+\t\tsel.appendChild(E('option', { 'value': n }, n + ' 条/页'));
+\tsel.value = String(size);
+\tsel.addEventListener('change', function(ev) {
+\t\tev.stopPropagation();
+\t\tstate.size = parseInt(sel.value, 10) || 10;
+\t\tstate.page = 1;
+\t\trenderDetailPagedTable(table, rows, state);
+\t});
+\tpager.appendChild(sel);
+}
+
 return view.extend({
 """),
 # 2) load()：先加载静态租约，再走原来的 loadHosts/loadPeriods/loadData；并定义 loadStaticLeases
@@ -407,6 +498,9 @@ return view.extend({
 \t\t\t\t\t'href':         '#' + ref,
 \t\t\t\t\t'data-col':     'layer7',
 """),
+# 8) 客户端明细弹窗（点击 MAC/IP 弹出的 IPv4/IPv6 流量表）改为分页渲染，每页 10 条
+("""\t\tcbi_update_table(tooltip.lastElementChild, rows);""",
+ """\t\trenderDetailPagedTable(tooltip.querySelector('table'), rows, { page: 1, size: 10 });"""),
 ]
 
 for old, new in pairs:
