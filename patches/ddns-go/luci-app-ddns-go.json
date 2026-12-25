@@ -1,7 +1,7 @@
 {
 	"admin/services/ddns-go": {
 		"title": "DDNS-GO",
-		"order": 60,
+		"order": 70,
 		"action": {
 			"type": "firstchild"
 		},

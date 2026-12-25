@@ -116,8 +116,8 @@ fi
 echo "vnstat2: menu moved to services"
 
 #“服务”菜单自定义顺序：Honk > HomeProxy > OpenClash > 宽带监控 > 流量监控器
-#  > DDNS-GO > OpenList > qBittorrent > 超级网络唤醒 > UPnP > DDNSTO
-#  > 雅典娜LED > Vlmcsd KMS > WIFI客户端历史记录
+#  > OpenList > DDNS-GO > qBittorrent > 超级网络唤醒 > UPnP > DDNSTO
+#  > Vlmcsd KMS > 雅典娜LED > WIFI客户端历史记录
 #任一项设置失败或回读不一致直接中止编译，避免顺序未生效却继续出固件
 HONK_MENU="$PACKAGE_PATH/luci-app-honk/root/usr/share/luci/menu.d/luci-app-honk.json"
 if [ -f "$HONK_MENU" ]; then
@@ -148,15 +148,15 @@ if [ ! -f "$DDNSGO_MENU" ] || grep -q '"admin/services/ddns-go/ddns-go"' "$DDNSG
 	exit 1
 fi
 echo "ddns-go: control panel tab removed, Base Setting renamed to 基础设置"
-MENU_ORDER "ddns-go" "$DDNSGO_MENU" \
-	"admin/services/ddns-go" 60 || exit 1
 MENU_ORDER "openlist" "$FEEDS_PATH/luci/applications/luci-app-openlist/root/usr/share/luci/menu.d/luci-app-openlist.json" \
-	"admin/services/openlist" 70 || exit 1
+	"admin/services/openlist" 60 || exit 1
 #openlist2（sbwml 版，包名 luci-app-openlist2）如启用也保持同一顺序
 OPENLIST2_MENU="$PACKAGE_PATH/luci-app-openlist2/luci-app-openlist2/root/usr/share/luci/menu.d/luci-app-openlist2.json"
 if [ -f "$OPENLIST2_MENU" ]; then
-	MENU_ORDER "openlist2" "$OPENLIST2_MENU" "admin/services/openlist2" 70 || exit 1
+	MENU_ORDER "openlist2" "$OPENLIST2_MENU" "admin/services/openlist2" 60 || exit 1
 fi
+MENU_ORDER "ddns-go" "$DDNSGO_MENU" \
+	"admin/services/ddns-go" 70 || exit 1
 MENU_ORDER "qbittorrent" "$PACKAGE_PATH/luci-app-qbittorrent/luci-app-qbittorrent/root/usr/share/luci/menu.d/luci-app-qbittorrent.json" \
 	"admin/services/qbittorrent" 80 || exit 1
 #WOL Ultra 的 order 在 patches/wolultra/luci-app-wolultra.json 中固定为 90
@@ -170,9 +170,9 @@ if [ ! -f "$DDNSTO_CTRL" ] || ! grep -q '_("DDNSTO 远程控制"), 110)' "$DDNST
 	exit 1
 fi
 echo "ddnsto: menu order verified (110)"
-MENU_ORDER "athena-led" "$ATHENA_LED_MENU" "admin/services/athena_led" 120 || exit 1
 MENU_ORDER "vlmcsd" "$FEEDS_PATH/luci/applications/luci-app-vlmcsd/root/usr/share/luci/menu.d/luci-app-vlmcsd.json" \
-	"admin/services/vlmcsd" 130 || exit 1
+	"admin/services/vlmcsd" 120 || exit 1
+MENU_ORDER "athena-led" "$ATHENA_LED_MENU" "admin/services/athena_led" 130 || exit 1
 MENU_ORDER "wifihistory" "$WIFIHISTORY_MENU" "admin/services/wifihistory" 140 || exit 1
 echo "services menu order all applied and verified"
 

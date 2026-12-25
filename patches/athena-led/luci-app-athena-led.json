@@ -1,7 +1,7 @@
 {
 	"admin/services/athena_led": {
 		"title": "Athena LED Ctrl",
-		"order": 120,
+		"order": 130,
 		"action": {
 			"type": "view",
 			"path": "athena_led"
