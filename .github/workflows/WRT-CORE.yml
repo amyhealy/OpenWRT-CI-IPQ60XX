@@ -423,16 +423,10 @@ jobs:
             find ./bin/targets/ -iregex ".*\(buildinfo\|json\|sha256sums\|packages\)$" -exec rm -rf {} +
 
             for FILE in $(find ./bin/targets/ -type f -iname "*$WRT_TARGET*") ; do
-              EXT=$(basename "$FILE" | cut -d '.' -f 2-)
-              NAME=$(basename "$FILE" | cut -d '.' -f 1 | grep -io "\($WRT_TARGET\).*")
-              # 固件主名固定为 WRT_PROJECT-WRT_BRANCH-WRT_DATE，保留设备/镜像后缀避免同平台多设备重名
-              SUFFIX="${NAME#*$WRT_TARGET-}"
-              if [ "$SUFFIX" = "$NAME" ] || [ -z "$SUFFIX" ]; then
-                NEW_FILE="${WRT_PROJECT}-${WRT_BRANCH}-${WRT_DATE}.${EXT}"
-              else
-                NEW_FILE="${WRT_PROJECT}-${WRT_BRANCH}-${WRT_DATE}-${SUFFIX}.${EXT}"
-              fi
-              mv -f "$FILE" "./upload/$NEW_FILE"
+              EXT=$(basename $FILE | cut -d '.' -f 2-)
+              NAME=$(basename $FILE | cut -d '.' -f 1 | grep -io "\($WRT_TARGET\).*")
+              NEW_FILE="$NAME"-"$WRT_INFO"-"$WRT_BRANCH"-"$WRT_WIFI"-"$WRT_DATE"."$EXT"
+              mv -f $FILE ./upload/$NEW_FILE
             done
 
             find ./bin/targets/ -type f -exec mv -f {} ./upload/ \;
