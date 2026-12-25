@@ -22,7 +22,7 @@
 | `IPQ60XX-AthenaNoDocker` | `Config/Config-AthenaNoDocker.txt` | 雅典娜专用，不含 Docker |
 | `IPQ60XX-NoWifi-ZNM2&360V6` | `Config/Config-ZNM2&360V6.txt` | ZN-M2 / 360V6 共用，无无线 |
 
-固件命名：`Qualcommax-IPQ60XX-<设备名>-owrt-<日期-时间>-<镜像类型>.<后缀>`，设备名固定为 `ZNM2`、`360V6`、`Athena`，例如 `Qualcommax-IPQ60XX-ZNM2-owrt-26.12.25-10.27.16-squashfs-sysupgrade.bin`、`Qualcommax-IPQ60XX-360V6-owrt-26.12.25-10.27.16-squashfs-factory.ubi`、`Qualcommax-IPQ60XX-Athena-owrt-26.12.25-10.27.19-squashfs-sysupgrade.bin`。
+固件命名：`<设备名>-<镜像类型>-<日期-时间>.<后缀>`，设备名固定为 `ZNM2`、`360V6`、`Athena`，日期时间格式 `YYYYMMDD-HH.MM.SS`，例如 `ZNM2-squashfs-sysupgrade-20261225-17.31.01.bin`、`360V6-squashfs-factory-20261225-17.31.01.ubi`、`Athena-squashfs-sysupgrade-20261225-17.31.01.bin`；Release 标题为 `ZNM2&360V6-squashfs-sysupgrade-20261225-17.31.01` / `Athena-squashfs-sysupgrade-20261225-17.31.01`，Config 与 manifest 同步为 `Config-ZNM2-360V6-20261225-17.31.01.txt`、`ZNM2-360V6-20261225-17.31.01.manifest`。
 
 默认登录地址 `192.168.10.1`，主机名 `OWRT`。
 

@@ -199,6 +199,8 @@ jobs:
             echo "WRT_BASE=$WRT_BASE"
             echo "WRT_HONK=$WRT_HONK"
             echo "WRT_MARK=${GITHUB_REPOSITORY%%/*}"
+            WRT_STAMP=$(TZ=UTC-8 date +"%Y%m%d-%H.%M.%S")
+            echo "WRT_STAMP=$WRT_STAMP"
             echo "WRT_DATE=$(TZ=UTC-8 date +"%y.%m.%d-%H.%M.%S")"
             echo "WRT_CACHE_PREFIX=$WRT_CACHE_PREFIX"
             echo "WRT_CACHE_TARGET=$WRT_CACHE_TARGET"
@@ -208,6 +210,12 @@ jobs:
             echo "WRT_KVER=none"
             echo "WRT_LIST=none"
           } >> "$GITHUB_ENV"
+          case "${WRT_CONFIG^^}" in
+            *ZNM2*360V6*) WRT_TITLE_DEV="ZNM2&360V6" ;;
+            *ATHENANODOCKER*|*ATHENADOCKER*) WRT_TITLE_DEV="Athena" ;;
+            *) WRT_TITLE_DEV="${WRT_DEVICE//&/-}" ;;
+          esac
+          echo "WRT_TITLE=${WRT_TITLE_DEV}-squashfs-sysupgrade-${WRT_STAMP}" >> "$GITHUB_ENV"
           echo "cache_prefix=$WRT_CACHE_PREFIX" >> "$GITHUB_OUTPUT"
 
       - name: Clone Code
@@ -415,7 +423,12 @@ jobs:
         run: |
           cd ./wrt/ && mkdir ./upload/
 
-          cp -f ./.config ./upload/Config-"$WRT_CONFIG"-"$WRT_INFO"-"$WRT_BRANCH"-"$WRT_DATE".txt
+          case "${WRT_CONFIG^^}" in
+            *ZNM2*360V6*) CONF_DEV="ZNM2-360V6" ;;
+            *ATHENANODOCKER*|*ATHENADOCKER*) CONF_DEV="Athena" ;;
+            *) CONF_DEV="${WRT_CONFIG#IPQ60XX-}"; CONF_DEV="${CONF_DEV//&/-}" ;;
+          esac
+          cp -f ./.config "./upload/Config-${CONF_DEV}-${WRT_STAMP}.txt"
 
           if [[ "$WRT_TEST" != 'true' ]]; then
             echo "WRT_KVER=$(find ./bin/targets/ -type f -name "*.manifest" -exec grep -oP '^kernel - \K[\d\.]+' {} \;)" >> $GITHUB_ENV
@@ -439,7 +452,7 @@ jobs:
                   fi
                 done
               fi
-              # 固件名：Qualcommax-IPQ60XX-<设备名>-owrt-<日期-时间>-<镜像类型>.<后缀>
+              # 固件名：<设备名>-<镜像类型>-<日期-时间>.<后缀>，例如 ZNM2-squashfs-sysupgrade-20261225-17.31.01.bin
               # 按设备固定设备名：zn_m2 -> ZNM2，qihoo_360v6 -> 360V6，jdcloud_re-cs-02 -> Athena
               case "$DEV" in
                 zn_m2) DEV_NAME="ZNM2" ;;
@@ -453,7 +466,7 @@ jobs:
                   esac ;;
                 *) DEV_NAME="${DEV//_/-}" ;;
               esac
-              NEW_FILE="${WRT_PLATFORM}-${DEV_NAME}-${WRT_BRANCH}-${WRT_DATE}${IMG:+-$IMG}.${EXT}"
+              NEW_FILE="${DEV_NAME}${IMG:+-$IMG}-${WRT_STAMP}.${EXT}"
               mv -f "$FILE" "./upload/$NEW_FILE"
             done
 
@@ -465,6 +478,7 @@ jobs:
       - name: Release Firmware
         uses: softprops/action-gh-release@master
         with:
+          name: ${{env.WRT_TITLE}}
           tag_name: ${{env.WRT_PROJECT}}-${{env.WRT_BRANCH}}-${{env.WRT_DATE}}
           files: ./wrt/upload/*.*
           body: |
