@@ -179,12 +179,11 @@ if 'ipv4-sort' in s:
 	print('dhcp-lease-sort: already patched')
 	sys.exit(0)
 
-old = "cbi_update_table(table, leases.map(L.bind(function(lease) {"
+old = "const table4 = dhcptools.leaseTable4("
 new = """// ipv4-sort: 静态分配优先显示，其余按 IPv4 数值升序，非法地址排最后
-		leases.sort((a, b) => {
-			const isStatic = l => !!(l && l.macaddr != null && this.isMACStatic[String(l.macaddr).toLowerCase()]);
-			const sa = isStatic(a) ? 0 : 1;
-			const sb = isStatic(b) ? 0 : 1;
+		leases4.sort((a, b) => {
+			const sa = (dhcptools.hasStaticLease4(a) || a.static) ? 0 : 1;
+			const sb = (dhcptools.hasStaticLease4(b) || b.static) ? 0 : 1;
 			if (sa !== sb)
 				return sa - sb;
 			const toNum = ip => {
@@ -195,7 +194,8 @@ new = """// ipv4-sort: 静态分配优先显示，其余按 IPv4 数值升序，
 			};
 			return toNum(a.ipaddr) - toNum(b.ipaddr);
 		});
-		cbi_update_table(table, leases.map(L.bind(function(lease) {"""
+
+		const table4 = dhcptools.leaseTable4("""
 
 if old not in s:
 	print('dhcp-lease-sort: target line not found')
