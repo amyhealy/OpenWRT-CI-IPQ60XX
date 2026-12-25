@@ -165,7 +165,7 @@ MENU_ORDER "vlmcsd" "$FEEDS_PATH/luci/applications/luci-app-vlmcsd/root/usr/shar
 MENU_ORDER "wifihistory" "$WIFIHISTORY_MENU" "admin/services/wifihistory" 140 || exit 1
 echo "services menu order all applied and verified"
 
-#LuCI 主界面 DHCPv4 租约按 IPv4 数值升序显示（修改 luci-mod-status 的 40_dhcp.js）
+#LuCI 主界面 DHCPv4 租约排序：静态分配在前，其余在后，组内按 IPv4 数值升序
 DHCP_JS="$FEEDS_PATH/luci/modules/luci-mod-status/htdocs/luci-static/resources/view/status/include/40_dhcp.js"
 if [ -f "$DHCP_JS" ]; then
 	if ! python3 - "$DHCP_JS" <<'PY'
@@ -179,17 +179,23 @@ if 'ipv4-sort' in s:
 	print('dhcp-lease-sort: already patched')
 	sys.exit(0)
 
-old = "const leases = Array.isArray(dhcp_leases.dhcp_leases) ? dhcp_leases.dhcp_leases : [];"
-new = """const leases = (Array.isArray(dhcp_leases.dhcp_leases) ? dhcp_leases.dhcp_leases : []).slice().sort(function(a, b) {
-		// ipv4-sort: 按 IPv4 数值升序显示，非法地址排最后
-		const toNum = function(ip) {
-			const p = String(ip || '').split('.').map(function(n) { return parseInt(n, 10); });
-			if (p.length !== 4 || p.some(function(n) { return isNaN(n) || n < 0 || n > 255; }))
-				return Number.MAX_SAFE_INTEGER;
-			return p[0] * 16777216 + p[1] * 65536 + p[2] * 256 + p[3];
-		};
-		return toNum(a.ipaddr) - toNum(b.ipaddr);
-	});"""
+old = "cbi_update_table(table, leases.map(L.bind(function(lease) {"
+new = """// ipv4-sort: 静态分配优先显示，其余按 IPv4 数值升序，非法地址排最后
+		leases.sort((a, b) => {
+			const isStatic = l => !!(l && l.macaddr != null && this.isMACStatic[String(l.macaddr).toLowerCase()]);
+			const sa = isStatic(a) ? 0 : 1;
+			const sb = isStatic(b) ? 0 : 1;
+			if (sa !== sb)
+				return sa - sb;
+			const toNum = ip => {
+				const p = String(ip || '').split('.').map(n => parseInt(n, 10));
+				if (p.length !== 4 || p.some(n => isNaN(n) || n < 0 || n > 255))
+					return Number.MAX_SAFE_INTEGER;
+				return p[0] * 16777216 + p[1] * 65536 + p[2] * 256 + p[3];
+			};
+			return toNum(a.ipaddr) - toNum(b.ipaddr);
+		});
+		cbi_update_table(table, leases.map(L.bind(function(lease) {"""
 
 if old not in s:
 	print('dhcp-lease-sort: target line not found')
@@ -208,7 +214,7 @@ PY
 		echo "!! dhcp-lease-sort: patch NOT applied ($DHCP_JS)"
 		exit 1
 	fi
-	echo "dhcp-lease-sort: DHCPv4 leases sorted by IPv4 ascending"
+	echo "dhcp-lease-sort: static leases first, then dynamic, each sorted by IPv4 ascending"
 else
 	echo "!! dhcp-lease-sort: file not found ($DHCP_JS)"
 	exit 1
