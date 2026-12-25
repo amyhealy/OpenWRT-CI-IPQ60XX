@@ -164,3 +164,52 @@ MENU_ORDER "vlmcsd" "$FEEDS_PATH/luci/applications/luci-app-vlmcsd/root/usr/shar
 	"admin/services/vlmcsd" 130 || exit 1
 MENU_ORDER "wifihistory" "$WIFIHISTORY_MENU" "admin/services/wifihistory" 140 || exit 1
 echo "services menu order all applied and verified"
+
+#LuCI 主界面 DHCPv4 租约按 IPv4 数值升序显示（修改 luci-mod-status 的 40_dhcp.js）
+DHCP_JS="$FEEDS_PATH/luci/modules/luci-mod-status/htdocs/luci-static/resources/view/status/include/40_dhcp.js"
+if [ -f "$DHCP_JS" ]; then
+	if ! python3 - "$DHCP_JS" <<'PY'
+import sys
+
+path = sys.argv[1]
+with open(path, encoding='utf-8') as f:
+	s = f.read()
+
+if 'ipv4-sort' in s:
+	print('dhcp-lease-sort: already patched')
+	sys.exit(0)
+
+old = "const leases = Array.isArray(dhcp_leases.dhcp_leases) ? dhcp_leases.dhcp_leases : [];"
+new = """const leases = (Array.isArray(dhcp_leases.dhcp_leases) ? dhcp_leases.dhcp_leases : []).slice().sort(function(a, b) {
+		// ipv4-sort: 按 IPv4 数值升序显示，非法地址排最后
+		const toNum = function(ip) {
+			const p = String(ip || '').split('.').map(function(n) { return parseInt(n, 10); });
+			if (p.length !== 4 || p.some(function(n) { return isNaN(n) || n < 0 || n > 255; }))
+				return Number.MAX_SAFE_INTEGER;
+			return p[0] * 16777216 + p[1] * 65536 + p[2] * 256 + p[3];
+		};
+		return toNum(a.ipaddr) - toNum(b.ipaddr);
+	});"""
+
+if old not in s:
+	print('dhcp-lease-sort: target line not found')
+	sys.exit(2)
+
+s = s.replace(old, new, 1)
+with open(path, 'w', encoding='utf-8') as f:
+	f.write(s)
+
+with open(path, encoding='utf-8') as f:
+	if 'ipv4-sort' not in f.read():
+		print('dhcp-lease-sort: readback verification failed')
+		sys.exit(3)
+PY
+	then
+		echo "!! dhcp-lease-sort: patch NOT applied ($DHCP_JS)"
+		exit 1
+	fi
+	echo "dhcp-lease-sort: DHCPv4 leases sorted by IPv4 ascending"
+else
+	echo "!! dhcp-lease-sort: file not found ($DHCP_JS)"
+	exit 1
+fi
