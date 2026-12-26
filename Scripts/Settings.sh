@@ -532,3 +532,145 @@ if [ -f "$NSS_STATS_PATCH" ] && [ -d ./package/qca-nss/nss-wifi-drv ]; then
 		echo "!! nss-wifi stats patch FAILED (upstream changed); vnStat stays slow-path only"
 	fi
 fi
+
+# 无线已连接站点排序：主界面“已连接站点”、WIFI 客户端历史记录、网络 -> 无线设置
+# 先按无线接口顺序 phy0-ap0 -> phy1-ap0（同类按 phy/ap 编号升序），同一接口内再按
+# 主机 IPv4 地址升序，无 IPv4 的设备排在组内最后；WIFI 历史记录中未连接的历史站点
+# 保持原有按最近发现时间倒序。
+if ! python3 - <<'PY_WIFI_SORT'
+import os
+
+HELPERS = r'''/* wifi-station-sort: 已连接站点按无线接口（phy0-ap0、phy0-ap1、phy1-ap0…）
+ * 排序，同一接口内再按主机 IPv4 地址升序；没有 IPv4 的设备排在组内最后。 */
+function wifiStationIfnameKey(ifname) {
+	const m = /^phy(\d+)-ap(\d+)$/i.exec(String(ifname || '').trim());
+	if (m)
+		return [ 0, parseInt(m[1], 10), parseInt(m[2], 10), '' ];
+
+	return [ 1, 0, 0, String(ifname || '') ];
+}
+
+function wifiStationIpv4Key(ip) {
+	const parts = String(ip || '').split('/')[0].trim().split('.');
+	if (parts.length !== 4)
+		return Number.MAX_SAFE_INTEGER;
+
+	let value = 0;
+	for (let part of parts) {
+		if (!/^\d{1,3}$/.test(part))
+			return Number.MAX_SAFE_INTEGER;
+
+		const n = parseInt(part, 10);
+		if (n < 0 || n > 255)
+			return Number.MAX_SAFE_INTEGER;
+
+		value = value * 256 + n;
+	}
+
+	return value;
+}
+
+function wifiStationCompare(ifnameA, ipv4A, macA, ifnameB, ipv4B, macB) {
+	const ka = wifiStationIfnameKey(ifnameA);
+	const kb = wifiStationIfnameKey(ifnameB);
+
+	for (let i = 0; i < ka.length; i++) {
+		if (ka[i] < kb[i])
+			return -1;
+		if (ka[i] > kb[i])
+			return 1;
+	}
+
+	const ia = wifiStationIpv4Key(ipv4A);
+	const ib = wifiStationIpv4Key(ipv4B);
+	if (ia !== ib)
+		return ia - ib;
+
+	return String(macA || '').localeCompare(String(macB || ''));
+}
+
+'''
+
+STATUS_JS = "./feeds/luci/modules/luci-mod-status/htdocs/luci-static/resources/view/status/include/60_wifi.js"
+WIRELESS_JS = "./feeds/luci/modules/luci-mod-network/htdocs/luci-static/resources/view/network/wireless.js"
+HISTORY_JS = "./feeds/luci/applications/luci-app-wifihistory/htdocs/luci-static/resources/view/status/wifihistory.js"
+
+
+def patch(path, replacements):
+	if not os.path.isfile(path):
+		raise SystemExit("missing upstream file: " + path)
+
+	with open(path, encoding="utf-8") as f:
+		s = f.read()
+
+	if "wifi-station-sort" in s:
+		print("wifi-station-sort: already patched", path)
+		return
+
+	for old, new in replacements:
+		n = s.count(old)
+		if n != 1:
+			raise SystemExit("anchor found %d times (expected 1) in %s:\n%s" % (n, path, old))
+		s = s.replace(old, new, 1)
+
+	if "wifi-station-sort" not in s or "function wifiStationCompare" not in s:
+		raise SystemExit("readback verification failed: " + path)
+
+	with open(path, "w", encoding="utf-8", newline="") as f:
+		f.write(s)
+
+	print("wifi-station-sort: patched", path)
+
+
+# 1) 主界面 -> 已连接站点（status/include/60_wifi.js）
+patch(STATUS_JS, [
+	("return baseclass.extend({\n\ttitle: _('Wireless'),",
+	 HELPERS + "return baseclass.extend({\n\ttitle: _('Wireless'),"),
+	("\t\t\t\trows.push(row);\n\t\t\t}\n\t\t}\n\n\t\tcbi_update_table(assoclist, rows, E('em', _('No information available')));",
+	 "\t\t\t\trows.push({ ifname: networks[i].getIfname(), ipv4: ipv4, mac: bss.mac, row: row });\n\t\t\t}\n\t\t}\n\n"
+	 "\t\trows.sort((a, b) => wifiStationCompare(a.ifname, a.ipv4, a.mac, b.ifname, b.ipv4, b.mac));\n\n"
+	 "\t\tcbi_update_table(assoclist, rows.map(entry => entry.row), E('em', _('No information available')));"),
+])
+
+# 2) 网络 -> 无线设置页 已连接站点（network/wireless.js）
+patch(WIRELESS_JS, [
+	("return view.extend({", HELPERS + "return view.extend({"),
+	("\t\tconst radios = data[3];\n\t\tconst zones = data[4];\n\n\t\tradios.forEach(zone => {",
+	 "\t\tconst radios = data[3];\n\t\tconst zones = data[4];\n\n"
+	 "\t\tradios.sort((a, b) => wifiStationCompare(\n"
+	 "\t\t\ta.network ? a.network.getIfname() : '',\n"
+	 "\t\t\thosts.getIPAddrByMACAddr(a.mac),\n"
+	 "\t\t\ta.mac,\n"
+	 "\t\t\tb.network ? b.network.getIfname() : '',\n"
+	 "\t\t\thosts.getIPAddrByMACAddr(b.mac),\n"
+	 "\t\t\tb.mac\n"
+	 "\t\t));\n\n"
+	 "\t\tradios.forEach(zone => {"),
+])
+
+# 3) WIFI 客户端历史记录（wifihistory.js）
+patch(HISTORY_JS, [
+	("return view.extend({", HELPERS + "return view.extend({"),
+	("\t\t/* Sort connected stations first, then by most recently seen */\n"
+	 "\t\tstations.sort((a, b) => {\n"
+	 "\t\t\tif (a.connected !== b.connected)\n"
+	 "\t\t\t\treturn a.connected ? -1 : 1;\n\n"
+	 "\t\t\treturn (b.last_seen || 0) - (a.last_seen || 0);\n"
+	 "\t\t});",
+	 "\t\t/* 已连接站点先按无线接口 phy0-ap0 → phy1-ap0，再按主机 IPv4 升序；\n"
+	 "\t\t * 历史（未连接）站点保持按最近发现时间倒序。 */\n"
+	 "\t\tstations.sort((a, b) => {\n"
+	 "\t\t\tif (a.connected !== b.connected)\n"
+	 "\t\t\t\treturn a.connected ? -1 : 1;\n\n"
+	 "\t\t\tif (a.connected)\n"
+	 "\t\t\t\treturn wifiStationCompare(a.ifname, a.ipv4, a.mac, b.ifname, b.ipv4, b.mac);\n\n"
+	 "\t\t\treturn (b.last_seen || 0) - (a.last_seen || 0);\n"
+	 "\t\t});"),
+])
+
+print("wifi-station-sort: connected stations ordered by phy0-ap0 -> phy1-ap0 then IPv4 ascending")
+PY_WIFI_SORT
+then
+	echo "!! wifi-station-sort: patch NOT applied (upstream format changed); station ordering unchanged"
+	exit 1
+fi
