@@ -1,0 +1,7 @@
+*.txt text eol=lf
+*.sh text eol=lf
+profile-files/** text eol=lf
+patches/*.patch text eol=lf
+patches/router-tool/*.patch text eol=lf
+files/www/luci-static/resources/view/status/ports-router-tool.js text eol=lf
+Scripts/clean-old-releases.sh text eol=lf

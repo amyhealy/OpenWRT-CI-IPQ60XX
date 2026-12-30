@@ -1,0 +1,14 @@
+
+config nlbwmon
+	option netlink_buffer_size '1048576'
+	option commit_interval '3h'
+	option refresh_interval '30s'
+	option database_directory '/mnt/mmcblk0p27/nlbwmon'
+	option database_generations '0'
+	option database_interval '1'
+	option database_limit '0'
+	option protocol_database '/usr/share/nlbwmon/protocols'
+	list local_network '192.168.50.0/24'
+	list local_network 'lan'
+	option database_compress '0'
+
