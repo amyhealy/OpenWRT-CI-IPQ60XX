@@ -26,6 +26,8 @@
 
 默认登录地址 `192.168.10.1`，主机名 `OWRT`。
 
+`nlbwmon` 与 `vnstat` 不在项目中预置固定配置，刷机后直接使用包自带的默认配置文件（`/etc/config/nlbwmon`、`/etc/config/vnstat`、`/etc/vnstat.conf`）；需要调整时在 LuCI 页面中修改即可。
+
 ## 插件来源
 
 本项目启用的定制插件统一来自 [amyhealy/packages](https://github.com/amyhealy/packages)（`main` 分支）：`Scripts/Packages.sh` 克隆该仓库后，把每个含 `Makefile` 的顶层目录复制到 `./package/<包名>`，并先删除上游 feeds 中的同名包目录与 `package/feeds` 软链，避免同名包重复定义。目前包含：

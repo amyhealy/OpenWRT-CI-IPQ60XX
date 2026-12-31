@@ -91,19 +91,8 @@ fi
 mkdir -p ./files
 cp -a "$GITHUB_WORKSPACE/files/." ./files/
 
-
-# Athena 配置预置：仅映射到 Config-Athena*.txt 的项目带入 nlbwmon/vnstat 配置
-# （ZNM2&360V6 不受影响）。按 WRT_BASE 判断，不依赖项目名写法。
-ATHENA_PROFILE="${WRT_BASE:-$WRT_CONFIG}"
-case "${ATHENA_PROFILE^^}" in
-	*ATHENADOCKER|*ATHENANODOCKER)
-		mkdir -p ./files
-		cp -a "$GITHUB_WORKSPACE/profile-files/athena/." ./files/
-		chmod 644 ./files/etc/config/vnstat ./files/etc/config/nlbwmon \
-			./files/etc/vnstat.conf 2>/dev/null || true
-		echo "athena: nlbwmon/vnstat config staged (/etc/config/{nlbwmon,vnstat}, /etc/vnstat.conf)"
-		;;
-esac
+# nlbwmon / vnstat 不预置固定配置：固件里直接使用 amyhealy/packages 中两个包自带的
+# 默认 /etc/config/nlbwmon、/etc/config/vnstat 与 /etc/vnstat.conf。
 # nft flowtable 走 conntrack 计数（单设备 / 单 IP 速率不再恒为 0）
 # ---------------------------------------------------------------------------
 # 现象：开了 flow offloading（fw4 的 flow_offloading / flow_offloading_hw，
