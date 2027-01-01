@@ -28,6 +28,8 @@
 
 `nlbwmon` 与 `vnstat` 不在项目中预置固定配置，刷机后直接使用包自带的默认配置文件（`/etc/config/nlbwmon`、`/etc/config/vnstat`、`/etc/vnstat.conf`）；需要调整时在 LuCI 页面中修改即可。
 
+HomeProxy 面板固定为 [MetaCubeXD](https://github.com/MetaCubeX/metacubexd) v1.281.1：`Scripts/Handles.sh` 在编译前把 `luci-app-homeproxy` 包内的 `/etc/homeproxy/dashboard` 换成 MetaCubeXD（官方 `compressed-dist.tgz`，校验 SHA256），并在 `generate_client.uc` 中启用 sing-box 原生 Clash REST API（`0.0.0.0:9090`，密钥复用 HomeProxy 的 Dashboard API 密钥），同时让 `update_resources.sh` 不再用 sing-box 官方面板覆盖。刷机后可在 LuCI 的 HomeProxy → 客户端设置 → Dashboard 点「打开面板」访问 `http://<设备IP>:<dashboard_port>/dashboard/`。
+
 ## 插件来源
 
 本项目启用的定制插件统一来自 [amyhealy/packages](https://github.com/amyhealy/packages)（`main` 分支）：`Scripts/Packages.sh` 克隆该仓库后，把每个含 `Makefile` 的顶层目录复制到 `./package/<包名>`，并先删除上游 feeds 中的同名包目录与 `package/feeds` 软链，避免同名包重复定义。目前包含：
@@ -38,7 +40,7 @@
 - `luci-app-wifihistory`（已连接站点按接口与 IPv4 排序）
 - `ddns-go`、`luci-app-ddns-go`（菜单精简为「基础设置」+ Log）
 
-其余未定制的第三方插件仍由 `Scripts/Packages.sh` 从上游仓库拉取；`Scripts/Handles.sh` 只保留菜单顺序/位置适配与未被 `amyhealy/packages` 收录的包补丁，`Scripts/Settings.sh` 只保留内核补丁与 router-tool 端口概览覆盖文件。
+其余未定制的第三方插件仍由 `Scripts/Packages.sh` 从上游仓库拉取；`Scripts/Handles.sh` 只保留菜单顺序/位置适配、HomeProxy 的 MetaCubeXD 面板/Clash API 适配与未被 `amyhealy/packages` 收录的包补丁，`Scripts/Settings.sh` 只保留内核补丁与 router-tool 端口概览覆盖文件。
 
 ## 致谢
 
