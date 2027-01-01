@@ -215,9 +215,18 @@ jobs:
             *) WRT_TITLE_DEV="${WRT_DEVICE//&/-}" ;;
           esac
           echo "WRT_TITLE=${WRT_DAY}-${WRT_TITLE_DEV}-${WRT_TIME}" >> "$GITHUB_ENV"
-          # tag 以「YYMMDD-HHMMSS-设备」命名：GitHub 标签/Release 列表按标签名降序展示，
-          # 时间戳放在最前面才能严格按日期时间倒序，避免同一设备的旧固件排到别的设备新固件前面。
-          echo "WRT_TAG=${WRT_DAY}-${WRT_TIME}-${WRT_TITLE_DEV}" >> "$GITHUB_ENV"
+          # tag 以「YYMMDD-排序位-HHMMSS-设备」命名：GitHub 标签/Release 列表按标签名降序展示，
+          # 日期在最前保证先按日期倒序；同一天内按排序位倒序实现设备优先级：
+          # AthenaNoDocker(5) → AthenaDocker(4) → ZNM2&360V6(3) → R7800(2) → Acrh17(1)，未知设备为 0。
+          case "$WRT_TITLE_DEV" in
+            AthenaNoDocker) WRT_ORDER=5 ;;
+            AthenaDocker) WRT_ORDER=4 ;;
+            "ZNM2&360V6") WRT_ORDER=3 ;;
+            R7800) WRT_ORDER=2 ;;
+            Acrh17) WRT_ORDER=1 ;;
+            *) WRT_ORDER=0 ;;
+          esac
+          echo "WRT_TAG=${WRT_DAY}-${WRT_ORDER}-${WRT_TIME}-${WRT_TITLE_DEV}" >> "$GITHUB_ENV"
           echo "cache_prefix=$WRT_CACHE_PREFIX" >> "$GITHUB_OUTPUT"
 
       - name: Clone Code

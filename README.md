@@ -26,7 +26,7 @@
 
 默认登录地址 `192.168.10.1`，主机名 `OWRT`。
 
-Release 的 tag 为 `YYMMDD-HHMMSS-设备名`（如 `270101-043041-ZNM2&360V6`），时间戳在前，GitHub 标签页 / Release 侧栏按名称倒序时即严格按日期时间倒序；同一批次中较晚完成的构建排在最前。
+Release 的 tag 为 `YYMMDD-排序位-HHMMSS-设备名`（如 `270101-5-043029-AthenaNoDocker`、`270101-4-043032-AthenaDocker`、`270101-3-043041-ZNM2&360V6`），按名称倒序展示即先按日期倒序；同一天内按排序位倒序排列设备：`AthenaNoDocker`(5) → `AthenaDocker`(4) → `ZNM2&360V6`(3) → `R7800`(2) → `Acrh17`(1)，同一设备再按时间倒序。
 
 `nlbwmon` 与 `vnstat` 不在项目中预置固定配置，刷机后直接使用包自带的默认配置文件（`/etc/config/nlbwmon`、`/etc/config/vnstat`、`/etc/vnstat.conf`）；需要调整时在 LuCI 页面中修改即可。
 
