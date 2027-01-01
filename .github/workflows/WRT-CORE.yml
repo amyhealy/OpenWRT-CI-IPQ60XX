@@ -215,6 +215,9 @@ jobs:
             *) WRT_TITLE_DEV="${WRT_DEVICE//&/-}" ;;
           esac
           echo "WRT_TITLE=${WRT_DAY}-${WRT_TITLE_DEV}-${WRT_TIME}" >> "$GITHUB_ENV"
+          # tag 以「YYMMDD-HHMMSS-设备」命名：GitHub 标签/Release 列表按标签名降序展示，
+          # 时间戳放在最前面才能严格按日期时间倒序，避免同一设备的旧固件排到别的设备新固件前面。
+          echo "WRT_TAG=${WRT_DAY}-${WRT_TIME}-${WRT_TITLE_DEV}" >> "$GITHUB_ENV"
           echo "cache_prefix=$WRT_CACHE_PREFIX" >> "$GITHUB_OUTPUT"
 
       - name: Clone Code
@@ -441,7 +444,7 @@ jobs:
         uses: softprops/action-gh-release@master
         with:
           name: ${{env.WRT_TITLE}}
-          tag_name: ${{env.WRT_PROJECT}}-${{env.WRT_BRANCH}}-${{env.WRT_DATE}}
+          tag_name: ${{env.WRT_TAG}}
           files: ./wrt/upload/*.*
           body: |
             设备平台：${{env.WRT_TARGET}}
