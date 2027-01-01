@@ -30,7 +30,7 @@ Release 的 tag 为 `YYMMDD-排序位-HHMMSS-设备名`（如 `270101-5-043029-A
 
 `nlbwmon` 与 `vnstat` 不在项目中预置固定配置，刷机后直接使用包自带的默认配置文件（`/etc/config/nlbwmon`、`/etc/config/vnstat`、`/etc/vnstat.conf`）；需要调整时在 LuCI 页面中修改即可。
 
-HomeProxy 面板固定为 [MetaCubeXD](https://github.com/MetaCubeX/metacubexd) v1.281.1：`Scripts/Handles.sh` 在编译前把 `luci-app-homeproxy` 包内的 `/etc/homeproxy/dashboard` 换成 MetaCubeXD（官方 `compressed-dist.tgz`，校验 SHA256），并在 `generate_client.uc` 中启用 sing-box 原生 Clash REST API（`0.0.0.0:9090`，密钥复用 HomeProxy 的 Dashboard API 密钥），同时让 `update_resources.sh` 不再用 sing-box 官方面板覆盖。刷机后可在 LuCI 的 HomeProxy → 客户端设置 → Dashboard 点「打开面板」访问 `http://<设备IP>:<dashboard_port>/dashboard/`。
+HomeProxy 面板固定为 [MetaCubeXD](https://github.com/MetaCubeX/metacubexd) v1.281.1：`Scripts/Handles.sh` 在编译前把 `luci-app-homeproxy` 包内的 `/etc/homeproxy/dashboard` 换成 MetaCubeXD（官方 `compressed-dist.tgz`，校验 SHA256），并在 `generate_client.uc` 中启用 sing-box 原生 Clash REST API（`0.0.0.0:9090`，密钥复用 HomeProxy 的 Dashboard API 密钥），同时让 `update_resources.sh` 不再用 sing-box 官方面板覆盖，资源管理页只保留 `geoip`/`geosite` 规则集（不再显示或更新「仪表盘」条目）。刷机后可在 LuCI 的 HomeProxy → 客户端设置 → Dashboard 点「打开面板」访问 `http://<设备IP>:<dashboard_port>/dashboard/`。
 
 ## 插件来源
 
